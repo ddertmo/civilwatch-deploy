@@ -1,0 +1,503 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var role = localStorage.getItem('cw_role');
+        if (!role) {
+            window.location.replace('index.html');
+        } else if (role !== 'super_admin') {
+            window.location.replace(role === 'ceo' ? 'offices/ceo/dashboard.html' : 'offices/cenro/dashboard.html');
+        }
+    })();
+</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resolved Reports — CIVILWATCH Admin</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/cards.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/tables.css" />
+    <link rel="stylesheet" href="/css/badges.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <style>
+        .resolved-stat-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 22px;
+        }
+
+        .resolved-stat {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 18px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .resolved-stat-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .resolved-stat-icon .material-symbols-outlined {
+            font-size: 22px;
+        }
+
+        .rs-total .resolved-stat-icon {
+            background: var(--status-resolved-bg);
+            color: var(--status-resolved);
+        }
+
+        .rs-month .resolved-stat-icon {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .rs-week .resolved-stat-icon {
+            background: #F3E8FF;
+            color: #7C3AED;
+        }
+        /* Was a white square in dark mode (change 163). */
+        [data-theme="dark"] .rs-week .resolved-stat-icon {
+            background: rgba(124, 58, 237, 0.18);
+            color: #C084FC;
+        }
+
+        .rs-alltotal .resolved-stat-icon {
+            background: var(--gray-100);
+            color: var(--gray-600);
+        }
+
+        .resolved-stat-val {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .resolved-stat-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-700);
+        }
+
+        .resolved-stat-sub {
+            font-size: 11px;
+            color: var(--gray-500);
+        }
+    </style>
+</head>
+
+<body data-page="resolved-reports">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+
+                <!-- Header -->
+                <div class="page-header">
+                    <h1 class="page-title">Resolved Reports</h1>
+                    <p class="page-subtitle">View all completed and resolved reports.</p>
+                </div>
+
+                <!-- Stat Strip -->
+                <div class="resolved-stat-strip">
+                    <div class="resolved-stat rs-total">
+                        <div class="resolved-stat-icon"><span class="material-symbols-outlined">check_circle</span></div>
+                        <div>
+                            <div class="resolved-stat-val" id="statTotalResolved">—</div>
+                            <div class="resolved-stat-label">Total Resolved</div>
+                            <div class="resolved-stat-sub">All time</div>
+                        </div>
+                    </div>
+                    <div class="resolved-stat rs-month">
+                        <div class="resolved-stat-icon"><span class="material-symbols-outlined">calendar_month</span></div>
+                        <div>
+                            <div class="resolved-stat-val" id="statThisMonth">—</div>
+                            <div class="resolved-stat-label">Resolved This Month</div>
+                            <div class="resolved-stat-sub" id="statMonthLabel">This month</div>
+                        </div>
+                    </div>
+                    <div class="resolved-stat rs-week">
+                        <div class="resolved-stat-icon"><span class="material-symbols-outlined">date_range</span></div>
+                        <div>
+                            <div class="resolved-stat-val" id="statThisWeek">—</div>
+                            <div class="resolved-stat-label">Resolved This Week</div>
+                            <div class="resolved-stat-sub" id="statWeekLabel">This week</div>
+                        </div>
+                    </div>
+                    <div class="resolved-stat rs-alltotal">
+                        <div class="resolved-stat-icon"><span class="material-symbols-outlined">description</span></div>
+                        <div>
+                            <div class="resolved-stat-val" id="statAllTotal">—</div>
+                            <div class="resolved-stat-label">Total Reports</div>
+                            <div class="resolved-stat-sub">All time</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toolbar -->
+                <div class="table-toolbar">
+                    <div class="search-input-wrap">
+                        <span class="material-symbols-outlined">search</span>
+                        <input type="text" class="search-input" id="searchInput" placeholder="Search reports..." aria-label="Search reports"/>
+                    </div>
+                    <select class="filter-select" id="officeFilter" aria-label="Filter by office">
+                        <option value="">All Offices</option>
+                        <option value="City Engineering Office">City Engineering Office</option>
+                        <option value="CENRO">CENRO</option>
+                    </select>
+                    <select class="filter-select" id="catFilter" aria-label="Filter by category">
+                        <option value="">All Categories</option>
+                        <option value="Infrastructure">Infrastructure</option>
+                        <option value="Environmental">Environmental</option>
+                    </select>
+                    <select class="filter-select" id="brgyFilter" aria-label="Filter by barangay">
+                        <option value="">All Barangays</option>
+                        <option>Aplaya</option>
+                        <option>Balabag</option>
+                        <option>Binaton</option>
+                        <option>Cogon</option>
+                        <option>Colorado</option>
+                        <option>Dawis</option>
+                        <option>Dulangan</option>
+                        <option>Goma</option>
+                        <option>Igpit</option>
+                        <option>Kapatagan</option>
+                        <option>Kiagot</option>
+                        <option>Lungag</option>
+                        <option>Mahayahay</option>
+                        <option>Matti</option>
+                        <option>Ruparan</option>
+                        <option>San Agustin</option>
+                        <option>San Jose</option>
+                        <option>San Miguel</option>
+                        <option>San Roque</option>
+                        <option>Sinawilan</option>
+                        <option>Soong</option>
+                        <option>Tiguman</option>
+                        <option>Tres de Mayo</option>
+                        <option>Zone 1 (Pob.)</option>
+                        <option>Zone 2 (Pob.)</option>
+                        <option>Zone 3 (Pob.)</option>
+                    </select>
+                    <select class="filter-select" id="dateFilter" aria-label="Filter by date">
+                        <option>All Resolution Dates</option>
+                        <option>This Week</option>
+                        <option>This Month</option>
+                        <option>Last 3 Months</option>
+                    </select>
+                    <div class="date-filter" id="dateRangeLabel">
+                        <span class="material-symbols-outlined">calendar_today</span>
+                        <span id="dateRangeText">All dates</span>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="card">
+                    <div class="table-container" style="border:none;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>REFERENCE NO.</th>
+                                    <th>PHOTO</th>
+                                    <th>ISSUE</th>
+                                    <th>CATEGORY</th>
+                                    <th>BARANGAY</th>
+                                    <th>RESOLVED DATE</th>
+                                    <th>ASSIGNED OFFICE</th>
+                                    <th>STATUS</th>
+                                    <th>ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resolvedTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer">
+                        <span class="table-showing" id="showingLabel">Showing 1 to 6 of 156 results</span>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <div class="pagination" id="pagination"></div>
+                            <select class="per-page-select" id="perPageSelect" aria-label="Rows per page">
+                                <option value="10">10 / page</option>
+                                <option value="20">20 / page</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+
+    <script>
+        var allResolved = [];
+        var filtered    = [];
+        var currentPage = 1;
+        var perPage     = 10;
+
+        // ── Helpers ───────────────────────────────────────────
+        function fmtDate(str) {
+            if (!str) return '—';
+            var d = new Date(str);
+            if (isNaN(d)) return str;
+            return Utils.shortDate(d);
+        }
+        function fmtTime(str) {
+            if (!str) return '';
+            var d = new Date(str);
+            if (isNaN(d)) return '';
+            return Utils.shortTime(d);
+        }
+        function normCategory(c) {
+            if (!c) return '';
+            var lc = c.toLowerCase();
+            if (lc.includes('infra'))                           return 'Infrastructure';
+            if (lc.includes('environ') || lc === 'environment') return 'Environmental';
+            return c;
+        }
+        function getWeekNumber(d) {
+            var jan1 = new Date(d.getFullYear(), 0, 1);
+            return Math.ceil(((d - jan1) / 86400000 + jan1.getDay() + 1) / 7);
+        }
+
+        // ── Stat cards ────────────────────────────────────────
+        function updateStats(totalAll, resolved) {
+            var now = new Date();
+            var ym  = now.getFullYear() * 100 + (now.getMonth() + 1);
+            var yw  = now.getFullYear() * 1000 + getWeekNumber(now);
+
+            var thisMonth = resolved.filter(function(r) {
+                var d = new Date(r.resolvedAt || r.resolved_at || r.updated_at);
+                return d.getFullYear() * 100 + (d.getMonth() + 1) === ym;
+            }).length;
+
+            var thisWeek = resolved.filter(function(r) {
+                var d = new Date(r.resolvedAt || r.resolved_at || r.updated_at);
+                return d.getFullYear() * 1000 + getWeekNumber(d) === yw;
+            }).length;
+
+            var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            document.getElementById('statTotalResolved').textContent = resolved.length;
+            document.getElementById('statThisMonth').textContent     = thisMonth;
+            document.getElementById('statThisWeek').textContent      = thisWeek;
+            document.getElementById('statAllTotal').textContent      = totalAll;
+            document.getElementById('statMonthLabel').textContent    =
+                months[now.getMonth()] + ' 1 \u2013 ' + now.getDate() + ', ' + now.getFullYear();
+            document.getElementById('statWeekLabel').textContent     =
+                'Week ' + getWeekNumber(now) + ', ' + now.getFullYear();
+        }
+
+        // ── Render table ──────────────────────────────────────
+        function render() {
+            var tbody = document.getElementById('resolvedTableBody');
+            var start = (currentPage - 1) * perPage;
+            var page  = filtered.slice(start, start + perPage);
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--gray-500);">'
+                    + '<span class="material-symbols-outlined" style="display:block;font-size:36px;margin-bottom:8px">task_alt</span>'
+                    + 'No resolved reports found.</td></tr>';
+                document.getElementById('showingLabel').textContent = 'No results';
+                document.getElementById('pagination').innerHTML = '';
+                return;
+            }
+
+            tbody.innerHTML = page.map(function(r) {
+                var ref      = r.referenceNumber || r.reference_number || String(r.id);
+                var concern  = r.concern || r.issue || '—';
+                var cat      = normCategory(r.category);
+                var barangay = r.barangay || '—';
+                var photo    = r.imageUrl || r.photo_url || null;
+                var resDate  = r.resolvedAt || r.resolved_at;
+                var office   = r.assignedOffice
+                    ? (typeof r.assignedOffice === 'object' ? r.assignedOffice.name : r.assignedOffice)
+                    : '—';
+                var isInfra  = cat === 'Infrastructure';
+                var desc     = r.description || '';
+
+                var photoCell = photo
+                    ? '<img class="table-photo" src="' + Utils.safeUrl(photo) + '" alt="' + Utils.esc(concern)
+                      + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'" />'
+                      + '<div class="table-photo-placeholder" style="display:none">'
+                      + '<span class="material-symbols-outlined">image</span></div>'
+                    : '<div class="table-photo-placeholder"><span class="material-symbols-outlined">image</span></div>';
+
+                return '<tr>'
+                    + '<td><span class="ref-id">' + Utils.esc(ref) + '</span></td>'
+                    + '<td>' + photoCell + '</td>'
+                    + '<td><div class="table-issue">'
+                    +   '<span class="table-issue-name">' + Utils.esc(concern) + '</span>'
+                    +   (desc ? '<span class="table-issue-desc">' + Utils.esc(desc.substring(0,60)) + (desc.length>60?'&hellip;':'') + '</span>' : '')
+                    + '</div></td>'
+                    + '<td>' + Utils.categoryBadge(cat) + '</td>'
+                    + '<td>' + Utils.esc(barangay) + '</td>'
+                    + '<td>'
+                    +   '<div style="font-size:13px;color:var(--gray-700)">' + Utils.esc(fmtDate(resDate)) + '</div>'
+                    +   '<div style="font-size:11px;color:var(--gray-500)">' + Utils.esc(fmtTime(resDate)) + '</div>'
+                    + '</td>'
+                    + '<td><div class="office-cell">'
+                    +   '<span class="material-symbols-outlined">' + (isInfra ? 'business' : 'eco') + '</span>'
+                    +   Utils.esc(office)
+                    + '</div></td>'
+                    + '<td>' + Utils.statusBadge('Resolved') + '</td>'
+                    + '<td><a href="report-details.html?id=' + encodeURIComponent(r.id) + '" class="btn-view">'
+                    +   '<span class="material-symbols-outlined">visibility</span> View Details'
+                    + '</a>'
+                    + '<a href="resolved-report-print.html?id=' + encodeURIComponent(r.id) + '" class="btn-view" style="margin-left:6px;">'
+                    +   '<span class="material-symbols-outlined">picture_as_pdf</span> Export PDF'
+                    + '</a></td>'
+                    + '</tr>';
+            }).join('');
+
+            var showing = 'Showing ' + (start+1) + '\u2013' + Math.min(start+perPage, filtered.length)
+                        + ' of ' + filtered.length + ' results';
+            document.getElementById('showingLabel').textContent = showing;
+            renderPagination();
+        }
+
+        function renderPagination() {
+            var total = Math.ceil(filtered.length / perPage);
+            var pg    = document.getElementById('pagination');
+            if (total <= 1) { pg.innerHTML = ''; return; }
+            var html = '<button class="page-btn" onclick="goPage(' + (currentPage-1) + ')" '
+                     + (currentPage===1 ? 'disabled' : '') + '>'
+                     + '<span class="material-symbols-outlined">chevron_left</span></button>';
+            Utils.pageNumbers(currentPage, total).forEach(function(i) {
+                if (!i) { html += '<span class="page-gap">…</span>'; return; }
+                html += '<button class="page-btn ' + (i===currentPage?'active':'')
+                      + '" onclick="goPage(' + i + ')">' + i + '</button>';
+            });
+            html += '<button class="page-btn" onclick="goPage(' + (currentPage+1) + ')" '
+                  + (currentPage===total ? 'disabled' : '') + '>'
+                  + '<span class="material-symbols-outlined">chevron_right</span></button>';
+            pg.innerHTML = html;
+        }
+
+        function goPage(n) {
+            var total = Math.ceil(filtered.length / perPage);
+            if (n < 1 || n > total) return;
+            currentPage = n;
+            render();
+        }
+
+        // ── Filters ───────────────────────────────────────────
+        function applyFilter() {
+            var q     = (document.getElementById('searchInput').value || '').toLowerCase();
+            var off   = document.getElementById('officeFilter').value;
+            var cat   = document.getElementById('catFilter').value;
+            var brgy  = document.getElementById('brgyFilter').value;
+            var dateF = document.getElementById('dateFilter').value;
+            var now   = new Date();
+
+            filtered = allResolved.filter(function(r) {
+                var concern  = (r.concern || r.issue || '').toLowerCase();
+                var barangay = (r.barangay || '').toLowerCase();
+                var nc       = normCategory(r.category);
+                var office   = r.assignedOffice
+                    ? (typeof r.assignedOffice === 'object' ? r.assignedOffice.name : r.assignedOffice)
+                    : '';
+
+                if (q    && !concern.includes(q) && !barangay.includes(q)) return false;
+                if (off  && !office.includes(off))                          return false;
+                if (cat  && nc !== cat)                                     return false;
+                if (brgy && r.barangay !== brgy)                            return false;
+
+                if (dateF && dateF !== 'All Resolution Dates') {
+                    var rd = new Date(r.resolvedAt || r.resolved_at);
+                    if (isNaN(rd)) return false;
+                    var diffMs = now - rd;
+                    if (dateF === 'This Week'     && diffMs > 7  * 86400000) return false;
+                    if (dateF === 'This Month'    && diffMs > 30 * 86400000) return false;
+                    if (dateF === 'Last 3 Months' && diffMs > 90 * 86400000) return false;
+                }
+                return true;
+            });
+            currentPage = 1;
+            render();
+        }
+
+        var doFilter = Utils.debounce(applyFilter, 250);
+        ['searchInput','officeFilter','catFilter','brgyFilter','dateFilter'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) {
+                el.addEventListener('input', doFilter);
+                el.addEventListener('change', applyFilter);
+            }
+        });
+        document.getElementById('perPageSelect').addEventListener('change', function() {
+            perPage = parseInt(this.value, 10) || 10;
+            currentPage = 1;
+            render();
+        });
+
+        // ── Load from real API ────────────────────────────────
+        async function loadResolved() {
+            // Skeleton only on the first load (not on the 30 s refresh)
+            if (!allResolved.length) Skeleton.injectTableRows('resolvedTableBody', 6, 9);
+            try {
+                var results = await Promise.all([
+                    Utils.fetchAllReports({ status: 'Resolved' }),
+                    Api.get('/api/admin/citizen-reports/summary'),
+                ]);
+                var summaryJson = results[1];
+                allResolved = results[0];
+
+                allResolved.sort(function(a, b) {
+                    return new Date(b.resolvedAt || b.resolved_at || 0)
+                         - new Date(a.resolvedAt || a.resolved_at || 0);
+                });
+
+                const dates = allResolved.map(r => new Date(r.resolvedAt || r.resolved_at)).filter(d => !isNaN(d));
+                const rangeText = document.getElementById('dateRangeText');
+                if (rangeText && dates.length) {
+                    const min = new Date(Math.min.apply(null, dates));
+                    const max = new Date(Math.max.apply(null, dates));
+                    const fmt = d => Utils.shortDate(d); // local date; toISOString() is UTC
+                    rangeText.textContent = fmt(min) + ' – ' + fmt(max);
+                }
+
+                var totalAll = (summaryJson && summaryJson.success)
+                    ? (summaryJson.data.total || 0) : '—';
+
+                updateStats(totalAll, allResolved);
+                // Re-apply the active search / filters and keep the current page
+                var prevPage = currentPage;
+                applyFilter();
+                var totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+                currentPage = Math.min(prevPage, totalPages);
+                render();
+            } catch (e) {
+                document.getElementById('resolvedTableBody').innerHTML =
+                    '<tr><td colspan="9" style="text-align:center;padding:40px;color:var(--gray-500);">'
+                    + '<span class="material-symbols-outlined" style="display:block;font-size:36px;margin-bottom:8px">wifi_off</span>'
+                    + 'Could not load reports. Check your connection.</td></tr>';
+                console.error('Resolved load failed:', e);
+            }
+        }
+
+        loadResolved();
+        setInterval(loadResolved, 30000);
+    </script>
+</body>
+</html>

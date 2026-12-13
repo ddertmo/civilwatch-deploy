@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var token = localStorage.getItem('cw_token');
+        var role = localStorage.getItem('cw_role');
+        if (!token || !role) {
+            window.location.replace('index.html');
+            return;
+        }
+        if (role !== 'super_admin') {
+            window.location.replace(role === 'ceo' ? 'offices/ceo/dashboard.html' : 'offices/cenro/dashboard.html');
+        }
+    })();
+</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Assign Office - CIVILWATCH Admin</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/cards.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/tables.css" />
+    <link rel="stylesheet" href="/css/badges.css" />
+    <link rel="stylesheet" href="/css/forms.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <style>
+        .ao-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 280px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .ao-stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .ao-stat {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .ao-stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .ao-stat-icon .material-symbols-outlined {
+            font-size: 24px;
+        }
+
+        .ao-stat-icon.waiting {
+            background: var(--status-inprogress-bg);
+            color: var(--acc-orange);
+        }
+
+        .ao-stat-icon.infra {
+            background: var(--infra-bg);
+            color: var(--primary);
+        }
+
+        .ao-stat-icon.env {
+            background: var(--env-bg);
+            color: var(--acc-green);
+        }
+
+        .ao-stat-num {
+            font-size: 26px;
+            font-weight: 700;
+            color: var(--gray-900);
+            line-height: 1;
+        }
+
+        .ao-stat-label {
+            font-size: 13px;
+            color: var(--gray-500);
+            margin-top: 3px;
+        }
+
+        .ao-toolbar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .ao-search {
+            flex: 1;
+            min-width: 200px;
+            position: relative;
+        }
+
+        .ao-search input {
+            width: 100%;
+            height: 40px;
+            border: 1.5px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            padding: 0 14px 0 38px;
+            font-size: 14px;
+            color: var(--gray-700);
+            background: var(--white);
+            font-family: var(--font-family);
+            box-sizing: border-box;
+        }
+
+        .ao-search input:focus {
+            border-color: var(--primary);
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(26, 86, 219, .08);
+        }
+
+        .srch-icon {
+            position: absolute;
+            left: 11px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 18px;
+            color: var(--gray-500);
+            pointer-events: none;
+        }
+
+        .ao-select {
+            height: 40px;
+            border: 1.5px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            padding: 0 12px;
+            font-size: 14px;
+            color: var(--gray-700);
+            background: var(--white);
+            font-family: var(--font-family);
+            cursor: pointer;
+            min-width: 140px;
+        }
+
+        .ao-select:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .ao-table-head {
+            display: grid;
+            grid-template-columns: 64px 1fr 130px 130px 160px 200px;
+            gap: 12px;
+            align-items: center;
+            padding: 10px 16px;
+            background: var(--gray-50);
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .ao-th {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            color: var(--gray-500);
+        }
+
+        .ao-report-row {
+            display: grid;
+            grid-template-columns: 64px 1fr 130px 130px 160px 200px;
+            gap: 12px;
+            align-items: center;
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--gray-100);
+            background: var(--white);
+            transition: var(--transition);
+        }
+
+        .ao-report-row:hover {
+            background: var(--gray-50);
+        }
+
+        .ao-report-row:last-child {
+            border-bottom: none;
+        }
+
+        .ao-thumb {
+            width: 64px;
+            height: 52px;
+            border-radius: var(--radius-sm);
+            object-fit: cover;
+            background: var(--gray-100);
+        }
+
+        .ao-ref {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            font-family: monospace;
+        }
+
+        .ao-rtitle {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-900);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin: 2px 0;
+        }
+
+        .ao-loc {
+            font-size: 12px;
+            color: var(--gray-500);
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .ao-loc .material-symbols-outlined {
+            font-size: 13px;
+        }
+
+        .ao-date {
+            font-size: 12px;
+            color: var(--gray-500);
+            line-height: 1.4;
+        }
+
+        .ao-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .btn-view {
+            height: 32px;
+            padding: 0 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border: 1.5px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            background: var(--white);
+            color: var(--gray-700);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-view:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-assign-sm {
+            height: 32px;
+            padding: 0 12px;
+            font-size: 12px;
+            font-weight: 600;
+            border: none;
+            border-radius: var(--radius-md);
+            background: var(--primary);
+            color: var(--on-accent);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-assign-sm:hover {
+            background: var(--primary-dark);
+        }
+
+        .sdot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: inline-block;
+        }
+
+        .sdot.approved {
+            background: #1A56DB;
+        }
+
+        .sdot.assigned {
+            background: var(--acc-amber);
+        }
+
+        .sdot.progress {
+            background: #8B5CF6;
+        }
+
+        .sdot.resolved {
+            background: var(--acc-green);
+        }
+
+        .status-dot-cell {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .ao-pagination {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 16px;
+            border-top: 1px solid var(--gray-100);
+            font-size: 13px;
+            color: var(--gray-500);
+        }
+
+        .ao-page-btns {
+            display: flex;
+            gap: 4px;
+        }
+
+        .pg-btn {
+            width: 32px;
+            height: 32px;
+            border: 1.5px solid var(--gray-200);
+            border-radius: var(--radius-sm);
+            background: var(--white);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-600);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition);
+        }
+
+        .pg-btn:hover:not(:disabled) {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .pg-btn.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: var(--on-accent);
+        }
+
+        .pg-btn:disabled {
+            opacity: .4;
+            cursor: not-allowed;
+        }
+
+        .pg-btn .material-symbols-outlined {
+            font-size: 16px;
+        }
+
+        .ao-right {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .ao-guide-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .ao-guide-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--gray-700);
+            margin-bottom: 12px;
+        }
+
+        .ao-guide-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: var(--radius-md);
+            margin-bottom: 8px;
+        }
+
+        .ao-guide-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .ao-guide-item.infra {
+            background: #EEF3FF;
+        }
+
+        .ao-guide-item.env {
+            background: #ECFDF5;
+        }
+
+        .ao-guide-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .ao-guide-icon.infra {
+            background: #DBEAFE;
+        }
+
+        .ao-guide-icon.env {
+            background: #D1FAE5;
+        }
+
+        .ao-guide-icon .material-symbols-outlined {
+            font-size: 18px;
+        }
+
+        .ao-guide-icon.infra .material-symbols-outlined {
+            color: #1A56DB;
+        }
+
+        .ao-guide-icon.env .material-symbols-outlined {
+            color: var(--acc-green);
+        }
+
+        .ao-guide-name {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .ao-guide-sub {
+            font-size: 11px;
+            color: var(--gray-500);
+        }
+
+        .ao-legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--gray-700);
+            margin-bottom: 8px;
+        }
+
+        .ao-legend-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .ao-tip-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--gray-600);
+            line-height: 1.5;
+            margin-bottom: 10px;
+        }
+
+        .ao-tip-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .ao-tip-icon {
+            width: 20px;
+            height: 20px;
+            background: var(--primary-light);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .ao-tip-icon .material-symbols-outlined {
+            font-size: 12px;
+            color: var(--primary);
+        }
+
+        .ao-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .45);
+            z-index: 1000;
+            display: none;
+        }
+
+        .ao-overlay.open {
+            display: block;
+        }
+
+        .ao-modal {
+            position: fixed;
+            z-index: 1001;
+            background: var(--white);
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            display: none;
+            flex-direction: column;
+        }
+
+        .ao-modal.open {
+            display: flex;
+        }
+
+        .view-modal {
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: min(780px, 96vw);
+            max-height: 90vh;
+        }
+
+        .assign-modal {
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(880px, 96vw);
+            max-height: 92vh;
+        }
+
+        .success-modal {
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: min(420px, 94vw);
+            text-align: center;
+            padding: 40px 32px;
+        }
+
+        .success-modal.open {
+            display: block;
+        }
+
+        .ao-mheader {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--gray-200);
+            flex-shrink: 0;
+        }
+
+        .ao-mtitle {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--gray-900);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ao-mstep {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--primary);
+            background: var(--primary-light);
+            padding: 2px 10px;
+            border-radius: var(--radius-full);
+        }
+
+        .ao-mclose {
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: var(--gray-100);
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .ao-mclose .material-symbols-outlined {
+            font-size: 18px;
+            color: var(--gray-600);
+        }
+
+        .ao-mbody {
+            overflow-y: auto;
+            padding: 20px;
+            flex: 1;
+        }
+
+        .ao-mfooter {
+            padding: 14px 20px;
+            border-top: 1px solid var(--gray-200);
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            flex-shrink: 0;
+        }
+
+        .vm-grid {
+            display: grid;
+            grid-template-columns: 200px 1fr;
+            gap: 20px;
+        }
+
+        .vm-photo {
+            width: 100%;
+            aspect-ratio: 4/3;
+            object-fit: cover;
+            border-radius: var(--radius-md);
+            background: var(--gray-100);
+        }
+
+        .vm-badges {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+
+        .vm-title {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin-bottom: 6px;
+        }
+
+        .vm-loc {
+            font-size: 13px;
+            color: var(--gray-500);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            margin-bottom: 12px;
+        }
+
+        .vm-dlabel {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            color: var(--gray-500);
+            margin-bottom: 4px;
+        }
+
+        .vm-desc {
+            font-size: 13px;
+            color: var(--gray-700);
+            line-height: 1.6;
+            margin-bottom: 14px;
+        }
+
+        .vm-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 16px;
+        }
+
+        .vm-meta-item strong {
+            display: block;
+            font-size: 13px;
+            color: var(--gray-800);
+            font-weight: 600;
+        }
+
+        .vm-meta-item {
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+
+        .vm-tl {
+            margin-top: 14px;
+            border-top: 1px solid var(--gray-100);
+            padding-top: 14px;
+        }
+
+        .vm-tl-h {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--gray-700);
+            margin-bottom: 10px;
+        }
+
+        .vm-tl-row {
+            display: flex;
+            gap: 10px;
+            padding: 5px 0;
+        }
+
+        .vm-tl-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary);
+            flex-shrink: 0;
+            margin-top: 4px;
+        }
+
+        .vm-tl-dot.done {
+            background: var(--status-resolved);
+        }
+
+        .vm-tl-note {
+            font-size: 12px;
+            color: var(--gray-600);
+            line-height: 1.5;
+        }
+
+        .vm-tl-time {
+            font-size: 11px;
+            color: var(--gray-500);
+        }
+
+        .am-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .am-summ {
+            background: var(--gray-50);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+
+        .am-ref {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--primary);
+            font-family: monospace;
+        }
+
+        .am-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin: 4px 0;
+        }
+
+        .am-loc {
+            font-size: 12px;
+            color: var(--gray-500);
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .am-rec {
+            border: 1.5px solid #BFDBFE;
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .am-rec-icon {
+            width: 36px;
+            height: 36px;
+            background: #DBEAFE;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .am-rec-icon .material-symbols-outlined {
+            font-size: 20px;
+            color: var(--primary);
+        }
+
+        .am-rec-tag {
+            font-size: 11px;
+            color: var(--primary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .am-rec-name {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .am-rec-sub {
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+
+        .am-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-bottom: 6px;
+            display: block;
+        }
+
+        .am-select {
+            width: 100%;
+            height: 42px;
+            border: 1.5px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            padding: 0 12px;
+            font-size: 14px;
+            color: var(--gray-700);
+            background: var(--white);
+            font-family: var(--font-family);
+            cursor: pointer;
+            box-sizing: border-box;
+        }
+
+        .am-select:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .am-ta {
+            width: 100%;
+            border: 1.5px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            font-size: 13px;
+            font-family: var(--font-family);
+            color: var(--gray-700);
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        .am-ta:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .pri-pills {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .pp {
+            flex: 1;
+            height: 38px;
+            border: 1.5px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-600);
+            cursor: pointer;
+            transition: var(--transition);
+            background: var(--white);
+            user-select: none;
+        }
+
+        .pdot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .pp[data-p="low"] .pdot {
+            background: var(--acc-green);
+        }
+
+        .pp[data-p="medium"] .pdot {
+            background: var(--acc-amber);
+        }
+
+        .pp[data-p="high"] .pdot {
+            background: #EF4444;
+        }
+
+        .pp[data-p="critical"] .pdot {
+            background: #7C3AED;
+        }
+
+        .pp.sel[data-p="low"] {
+            border-color: var(--acc-green);
+            background: #ECFDF5;
+            color: #065F46;
+        }
+
+        .pp.sel[data-p="medium"] {
+            border-color: var(--acc-amber);
+            background: #FFFBEB;
+            color: #B45309;
+        }
+
+        .pp.sel[data-p="high"] {
+            border-color: #EF4444;
+            background: #FEF2F2;
+            color: #B91C1C;
+        }
+
+        .pp.sel[data-p="critical"] {
+            border-color: #7C3AED;
+            background: #F5F3FF;
+            color: #5B21B6;
+        }
+
+        .ao-empty {
+            text-align: center;
+            padding: 48px 20px;
+            color: var(--gray-500);
+            font-size: 14px;
+        }
+
+        .ao-empty .material-symbols-outlined {
+            font-size: 48px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        @keyframes spin {
+            from {
+                transform: rotate(0deg)
+            }
+
+            to {
+                transform: rotate(360deg)
+            }
+        }
+
+        /* ── Skeleton Loading ── */
+        @keyframes skeleton-pulse {
+
+            0%,
+            100% {
+                background-color: var(--gray-200);
+            }
+
+            50% {
+                background-color: var(--gray-100);
+            }
+        }
+
+        .skeleton {
+            animation: skeleton-pulse 1.5s ease-in-out infinite;
+            border-radius: var(--radius-md);
+        }
+
+        .stat-skeleton {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .stat-skeleton-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            flex-shrink: 0;
+            background-color: var(--gray-200);
+            animation: skeleton-pulse 1.5s ease-in-out infinite;
+        }
+
+        .stat-skeleton-content {
+            flex: 1;
+        }
+
+        .stat-skeleton-num {
+            width: 60px;
+            height: 26px;
+            margin-bottom: 6px;
+            background-color: var(--gray-200);
+            animation: skeleton-pulse 1.5s ease-in-out infinite;
+            border-radius: var(--radius-sm);
+        }
+
+        .stat-skeleton-label {
+            width: 120px;
+            height: 13px;
+            background-color: var(--gray-200);
+            animation: skeleton-pulse 1.5s ease-in-out infinite;
+            border-radius: var(--radius-sm);
+        }
+
+        .office-card-skeleton {
+            border: 2px solid var(--gray-200);
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 12px;
+        }
+
+        .office-card-skeleton-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: var(--radius-md);
+            flex-shrink: 0;
+            background-color: var(--gray-200);
+            animation: skeleton-pulse 1.5s ease-in-out infinite;
+        }
+
+        .office-card-skeleton-info {
+            flex: 1;
+        }
+
+        .office-card-skeleton-name {
+            width: 180px;
+            height: 16px;
+            margin-bottom: 8px;
+            background-color: var(--gray-200);
+            animation: skeleton-pulse 1.5s ease-in-out infinite;
+            border-radius: var(--radius-sm);
+        }
+
+        .office-card-skeleton-desc {
+            width: 100%;
+            height: 13px;
+            background-color: var(--gray-200);
+            animation: skeleton-pulse 1.5s ease-in-out infinite;
+            border-radius: var(--radius-sm);
+        }
+
+        /* â”€â”€ Assign Form View â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--primary);
+            cursor: pointer;
+            margin-bottom: 18px;
+            transition: var(--transition);
+            text-decoration: none;
+        }
+
+        .back-link:hover {
+            color: var(--primary-dark);
+        }
+
+        .back-link .material-symbols-outlined {
+            font-size: 18px;
+        }
+
+        .af-summary-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 20px 24px;
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            margin-bottom: 24px;
+        }
+
+        .af-summary-photo {
+            width: 120px;
+            height: 100px;
+            border-radius: var(--radius-md);
+            object-fit: cover;
+            background: var(--gray-100);
+            flex-shrink: 0;
+        }
+
+        .af-summary-fields {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px 28px;
+        }
+
+        .af-field-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+            color: var(--gray-500);
+            font-weight: 600;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .af-field-label .material-symbols-outlined {
+            font-size: 14px;
+        }
+
+        .af-field-value {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-800);
+        }
+
+        .af-field-value.primary-text {
+            color: var(--primary);
+            font-family: monospace;
+        }
+
+        .af-layout {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 300px;
+            gap: 20px;
+            align-items: start;
+        }
+        @media (max-width: 900px) {
+            .af-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .af-section-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin-bottom: 12px;
+        }
+
+        .af-divider {
+            height: 1px;
+            background: var(--gray-200);
+            margin: 20px 0;
+        }
+
+        .af-office-card {
+            border: 2px solid var(--gray-200);
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: 12px;
+        }
+
+        .af-office-card:hover,
+        .af-office-card.sel {
+            border-color: var(--primary);
+            background: var(--primary-light);
+        }
+
+        .af-office-icon {
+            width: 44px;
+            height: 44px;
+            background: var(--primary-light);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .af-office-icon .material-symbols-outlined {
+            font-size: 22px;
+            color: var(--primary);
+        }
+
+        .af-office-icon.env {
+            background: #ECFDF5;
+        }
+
+        .af-office-icon.env .material-symbols-outlined {
+            color: var(--acc-green);
+        }
+
+        .af-office-info {
+            flex: 1;
+            min-width: 0; /* lets long office names wrap; the check mark stays inside the card (change 163) */
+        }
+
+        .af-office-name-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .af-office-name {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .af-rec-badge {
+            background: var(--primary);
+            color: var(--on-accent);
+            font-size: 10px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: var(--radius-full);
+        }
+
+        .af-office-desc {
+            font-size: 13px;
+            color: var(--gray-500);
+            line-height: 1.5;
+        }
+
+        .af-office-check {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .af-office-card.sel .af-office-check {
+            opacity: 1;
+        }
+
+        .af-office-check .material-symbols-outlined {
+            font-size: 14px;
+            color: white;
+        }
+
+        
+
+        .af-pri-pills {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 4px;
+        }
+
+        .af-pp {
+            flex: 1;
+            height: 44px;
+            border: 1.5px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-600);
+            cursor: pointer;
+            transition: var(--transition);
+            background: var(--white);
+            user-select: none;
+        }
+
+        .af-pdot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .af-pp[data-p="low"] .af-pdot {
+            background: var(--acc-green);
+        }
+
+        .af-pp[data-p="medium"] .af-pdot {
+            background: var(--acc-amber);
+        }
+
+        .af-pp[data-p="high"] .af-pdot {
+            background: #EF4444;
+        }
+
+        .af-pp.sel[data-p="low"] {
+            border-color: var(--acc-green);
+            background: #ECFDF5;
+            color: #065F46;
+        }
+
+        .af-pp.sel[data-p="medium"] {
+            border-color: var(--acc-amber);
+            background: #FFFBEB;
+            color: #B45309;
+        }
+
+        .af-pp.sel[data-p="high"] {
+            border-color: #EF4444;
+            background: #FEF2F2;
+            color: #B91C1C;
+        }
+
+        .af-textarea {
+            width: 100%;
+            border: 1.5px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            font-size: 14px;
+            font-family: var(--font-family);
+            color: var(--gray-700);
+            resize: vertical;
+            box-sizing: border-box;
+        }
+
+        .af-textarea:focus {
+            border-color: var(--primary);
+            outline: none;
+        }
+
+        .af-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            padding-top: 20px;
+            border-top: 1px solid var(--gray-200);
+            margin-top: 20px;
+        }
+
+        .af-info-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .af-info-card.tip {
+            background: #F0F7FF;
+            border-color: #BFDBFE;
+        }
+
+        .af-info-card.warn {
+            background: #FFFBEB;
+            border-color: #FDE68A;
+        }
+
+        .af-info-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .af-info-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .af-info-icon.tip {
+            background: #DBEAFE;
+        }
+
+        .af-info-icon.why {
+            background: #EEF3FF;
+        }
+
+        .af-info-icon.warn {
+            background: #FEF3C7;
+        }
+
+        .af-info-icon .material-symbols-outlined {
+            font-size: 20px;
+        }
+
+        .af-info-icon.tip .material-symbols-outlined {
+            color: #1A56DB;
+        }
+
+        .af-info-icon.why .material-symbols-outlined {
+            color: #1A56DB;
+        }
+
+        .af-info-icon.warn .material-symbols-outlined {
+            color: var(--acc-amber);
+        }
+
+        .af-info-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .af-info-body {
+            font-size: 13px;
+            color: var(--gray-600);
+            line-height: 1.6;
+        }
+
+        .af-info-sub {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin: 10px 0 6px;
+        }
+
+        .af-info-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .af-info-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            color: var(--gray-700);
+        }
+
+        .af-info-item .material-symbols-outlined {
+            font-size: 16px;
+            color: var(--primary);
+            flex-shrink: 0;
+        }
+
+        @media (max-width: 1400px) {
+            .ao-layout { grid-template-columns: minmax(0, 1fr); }
+        }
+
+        /* Phones (change 163): the assign form's report summary stacks - photo
+           on top, details in two columns - instead of a photo plus three
+           columns that ran off a 360 px screen. */
+        @media (max-width: 640px) {
+            .af-summary-card { flex-direction: column; align-items: stretch; padding: 16px; gap: 14px; }
+            .af-summary-photo { width: 100%; height: 170px; }
+            .af-summary-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
+            .af-summary-fields > * { min-width: 0; }
+            .af-field-value { overflow-wrap: anywhere; }
+        }
+
+        /* Phones (change 151): each report is a small card - photo and title
+           on top, category, status and date below, then the two buttons -
+           instead of a 900 px row that had to be scrolled sideways with the
+           column titles out of line. */
+        @media (max-width: 768px) {
+            .ao-list-card { overflow-x: visible !important; }
+            .ao-table-head { display: none; }
+            .ao-report-row {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px 10px;
+                padding: 14px;
+            }
+            .ao-report-row > :nth-child(1) { flex: 0 0 64px; }
+            .ao-report-row > :nth-child(2) { flex: 1 1 calc(100% - 74px); min-width: 0; }
+            .ao-report-row > :nth-child(3),
+            .ao-report-row > :nth-child(4) { flex: 0 0 auto; }
+            .ao-report-row > .ao-date { flex: 1 1 140px; text-align: right; }
+            .ao-report-row > .ao-date::before { content: 'Submitted '; }
+            .ao-report-row > .ao-actions { flex: 1 1 100%; flex-wrap: nowrap; }
+            .ao-report-row .ao-actions > button { flex: 1 1 0; min-height: 40px; }
+            .ao-rtitle { white-space: normal; }
+        }
+    </style>
+</head>
+
+<body data-page="assign-office">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+
+                <div class="page-header" style="margin-bottom:20px;">
+                    <h1 class="page-title" style="display:flex;align-items:center;gap:10px;">
+                        <span class="material-symbols-outlined" style="font-size:26px;color:var(--primary);">business_center</span>
+                        Assign Office
+                    </h1>
+                    <p class="page-subtitle">Review approved reports and assign them to the appropriate office.</p>
+                </div>
+
+                <!-- Stat cards -->
+                <div class="ao-stats" id="statsContainer">
+                    <div class="ao-stat">
+                        <div class="ao-stat-icon waiting">
+                            <span class="material-symbols-outlined">pending_actions</span>
+                        </div>
+                        <div>
+                            <div class="ao-stat-num" id="statTotal">-</div>
+                            <div class="ao-stat-label">Waiting for Assignment</div>
+                        </div>
+                    </div>
+                    <div class="ao-stat">
+                        <div class="ao-stat-icon infra">
+                            <span class="material-symbols-outlined">construction</span>
+                        </div>
+                        <div>
+                            <div class="ao-stat-num" id="statInfra">-</div>
+                            <div class="ao-stat-label">Infrastructure</div>
+                        </div>
+                    </div>
+                    <div class="ao-stat">
+                        <div class="ao-stat-icon env">
+                            <span class="material-symbols-outlined">eco</span>
+                        </div>
+                        <div>
+                            <div class="ao-stat-num" id="statEnv">-</div>
+                            <div class="ao-stat-label">Environment</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Main 2-col layout -->
+                <div class="ao-layout">
+
+                    <!-- LEFT: table -->
+                    <div>
+                        <div class="ao-toolbar">
+                            <div class="ao-search">
+                                <span class="material-symbols-outlined srch-icon">search</span>
+                                <input type="text" id="searchInput" placeholder="Search reports..." oninput="onSearch()" aria-label="Search reports"/>
+                            </div>
+                            <select class="ao-select" id="filterCat" onchange="applyFilters()" aria-label="Filter by category">
+                                <option value="">All Category</option>
+                                <option value="Infrastructure">Infrastructure</option>
+                                <option value="Environment">Environment</option>
+                            </select>
+                            <select class="ao-select" id="filterBarangay" onchange="applyFilters()" aria-label="Filter by barangay">
+                                <option value="">All Barangay</option>
+                            </select>
+                            <select class="ao-select" id="filterSort" onchange="applyFilters()" aria-label="Sort order">
+                                <option value="newest">Newest First</option>
+                                <option value="oldest">Oldest First</option>
+                                <option value="high">High Priority First</option>
+                            </select>
+                        </div>
+
+                        <div class="card ao-list-card" style="overflow-x:auto;">
+                            <div class="ao-table-head">
+                                <div></div>
+                                <div class="ao-th">Report</div>
+                                <div class="ao-th">Category</div>
+                                <div class="ao-th">Status</div>
+                                <div class="ao-th">Submitted At</div>
+                                <div class="ao-th">Action</div>
+                            </div>
+                            <div id="reportList">
+                                <div class="ao-empty">
+                                    <span class="material-symbols-outlined">pending_actions</span>
+                                    Loading reports...
+                                </div>
+                            </div>
+                            <div class="ao-pagination">
+                                <span id="pgInfo">Showing 0 reports</span>
+                                <div class="ao-page-btns" id="pgBtns"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: sidebar -->
+                    <div class="ao-right">
+                        <div class="ao-guide-card">
+                            <div class="ao-guide-title">Recommended Office Guide</div>
+                            <div class="ao-guide-item infra">
+                                <div class="ao-guide-icon infra">
+                                    <span class="material-symbols-outlined">construction</span>
+                                </div>
+                                <div>
+                                    <div class="ao-guide-name">Infrastructure</div>
+                                    <div class="ao-guide-sub">City Engineering Office</div>
+                                </div>
+                            </div>
+                            <div class="ao-guide-item env">
+                                <div class="ao-guide-icon env">
+                                    <span class="material-symbols-outlined">eco</span>
+                                </div>
+                                <div>
+                                    <div class="ao-guide-name">Environment</div>
+                                    <div class="ao-guide-sub">CENRO</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ao-guide-card">
+                            <div class="ao-guide-title">Status Legend</div>
+                            <div class="ao-legend-item">
+                                <div class="sdot approved"></div>Approved (Waiting for Assignment)
+                            </div>
+                            <div class="ao-legend-item">
+                                <div class="sdot assigned"></div>Assigned
+                            </div>
+                            <div class="ao-legend-item">
+                                <div class="sdot progress"></div>In Progress
+                            </div>
+                            <div class="ao-legend-item">
+                                <div class="sdot resolved"></div>Resolved
+                            </div>
+                        </div>
+
+                        <div class="ao-guide-card">
+                            <div class="ao-guide-title">Quick Tips</div>
+                            <div class="ao-tip-item">
+                                <div class="ao-tip-icon"><span class="material-symbols-outlined">lightbulb</span></div>
+                                <span>Review the report details before assigning to an office.</span>
+                            </div>
+                            <div class="ao-tip-item">
+                                <div class="ao-tip-icon"><span class="material-symbols-outlined">lightbulb</span></div>
+                                <span>The system recommends the office based on the category.</span>
+                            </div>
+                            <div class="ao-tip-item">
+                                <div class="ao-tip-icon"><span class="material-symbols-outlined">lightbulb</span></div>
+                                <span>Once assigned, the report will be removed from this list.</span>
+                            </div>
+                        </div>
+                    </div>
+
+                </div><!-- end ao-layout -->
+
+                <!-- â”€â”€ Full-page Assign Form (hidden until Assign Office clicked) â”€â”€ -->
+                <div id="assignFormView" style="display:none;">
+
+                    <a href="#" class="back-link" onclick="closeAssignForm(); return false;">
+                        <span class="material-symbols-outlined">arrow_back</span>
+                        Back to Report List
+                    </a>
+
+                    <div class="page-header" style="margin-bottom:20px;">
+                        <h1 class="page-title">Assign to Office</h1>
+                        <p class="page-subtitle">Choose the appropriate office that will handle this report.</p>
+                    </div>
+
+                    <!-- Report summary card -->
+                    <div class="af-summary-card">
+                        <img class="af-summary-photo" id="afPhoto" alt="Report photo" />
+                        <div class="af-summary-fields">
+                            <div class="af-field">
+                                <div class="af-field-label"><span class="material-symbols-outlined">tag</span>Report ID</div>
+                                <div class="af-field-value primary-text" id="afRef">-</div>
+                            </div>
+                            <div class="af-field">
+                                <div class="af-field-label"><span class="material-symbols-outlined">warning</span>Issue</div>
+                                <div class="af-field-value" id="afIssue">-</div>
+                            </div>
+                            <div class="af-field">
+                                <div class="af-field-label"><span class="material-symbols-outlined">category</span>Category</div>
+                                <div class="af-field-value" id="afCategory">-</div>
+                            </div>
+                            <div class="af-field">
+                                <div class="af-field-label"><span class="material-symbols-outlined">location_on</span>Location</div>
+                                <div class="af-field-value" id="afBarangay">-</div>
+                            </div>
+                            <div class="af-field">
+                                <div class="af-field-label"><span class="material-symbols-outlined">calendar_today</span>Date Submitted</div>
+                                <div class="af-field-value" id="afDate">-</div>
+                            </div>
+                            <div class="af-field">
+                                <div class="af-field-label"><span class="material-symbols-outlined">person</span>Submitted By</div>
+                                <div class="af-field-value" id="afSubmittedBy">-</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 2-col layout: form + right panel -->
+                    <div class="af-layout">
+
+                        <!-- LEFT: form card -->
+                        <div class="card card-padded">
+
+                            <!-- 1. Select Office -->
+                            <div class="af-section-title">1. Select Office</div>
+
+                            <!-- Dynamic office cards loaded from API -->
+                            <div id="afOfficeContainer">
+                                <!-- Skeleton loaders -->
+                                <div class="office-card-skeleton">
+                                    <div class="office-card-skeleton-icon"></div>
+                                    <div class="office-card-skeleton-info">
+                                        <div class="office-card-skeleton-name"></div>
+                                        <div class="office-card-skeleton-desc"></div>
+                                    </div>
+                                </div>
+                                <div class="office-card-skeleton">
+                                    <div class="office-card-skeleton-icon"></div>
+                                    <div class="office-card-skeleton-info">
+                                        <div class="office-card-skeleton-name"></div>
+                                        <div class="office-card-skeleton-desc"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="af-divider"></div>
+
+                            <!-- 2. Add Notes (Optional) -->
+                            <div class="af-section-title">2. Add Notes <span style="font-weight:400;color:var(--gray-500);font-size:13px;">(Optional)</span></div>
+                            <textarea class="af-textarea" id="afNotes" rows="3" maxlength="200" placeholder="Add notes or instructions for the assigned office..." oninput="document.getElementById('afCharCount').textContent=this.value.length" aria-label="Notes for the office"></textarea>
+                            <div style="text-align:right;font-size:12px;color:var(--gray-500);margin-top:4px;">
+                                <span id="afCharCount">0</span> / 200
+                            </div>
+
+                            <div class="af-actions">
+                                <button class="btn btn-secondary" onclick="closeAssignForm()">Cancel</button>
+                                <button class="btn btn-primary" id="afSubmitBtn" onclick="submitAssignForm()">
+                                    <span class="material-symbols-outlined">send</span> Assign Report
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- RIGHT: info panel -->
+                        <div style="display:flex;flex-direction:column;gap:14px;">
+                            <div class="af-info-card tip">
+                                <div class="af-info-header">
+                                    <div class="af-info-icon tip"><span class="material-symbols-outlined">lightbulb</span></div>
+                                    <span class="af-info-title">Tip</span>
+                                </div>
+                                <div class="af-info-body">We automatically suggest the best office based on the issue type and category (Environment → CENRO; Infrastructure → CEO). You can still change it if needed.</div>
+                            </div>
+                            <div class="af-info-card">
+                                <div class="af-info-header">
+                                    <div class="af-info-icon why"><span class="material-symbols-outlined">my_location</span></div>
+                                    <span class="af-info-title">Why this office?</span>
+                                </div>
+                                <div class="af-info-body" id="afWhyDesc">This office is responsible for infrastructure maintenance and repairs in the city.</div>
+                                <div class="af-info-sub">They will:</div>
+                                <div class="af-info-list">
+                                    <div class="af-info-item"><span class="material-symbols-outlined">check_circle</span>Review and assess the report</div>
+                                    <div class="af-info-item"><span class="material-symbols-outlined">check_circle</span>Coordinate inspection if needed</div>
+                                    <div class="af-info-item"><span class="material-symbols-outlined">check_circle</span>Take necessary actions</div>
+                                    <div class="af-info-item"><span class="material-symbols-outlined">check_circle</span>Update the status and progress</div>
+                                    <div class="af-info-item"><span class="material-symbols-outlined">check_circle</span>Resolve the issue</div>
+                                </div>
+                            </div>
+                            <div class="af-info-card warn">
+                                <div class="af-info-header">
+                                    <div class="af-info-icon warn"><span class="material-symbols-outlined">warning</span></div>
+                                    <span class="af-info-title">Reminder</span>
+                                </div>
+                                <div class="af-info-body">Once assigned, the office will be notified and the reporter can track the progress.</div>
+                            </div>
+                        </div>
+
+                    </div><!-- end af-layout -->
+                </div><!-- end assignFormView -->
+
+            </main>
+        </div>
+    </div>
+
+    <!-- â”€â”€ Shared overlay â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <div class="ao-overlay" id="modalOverlay" onclick="closeAllModals()"></div>
+
+    <!-- â”€â”€ View Report Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <div class="ao-modal view-modal" id="viewModal">
+        <div class="ao-mheader">
+            <div class="ao-mtitle">
+                <span class="ao-mstep">2. View Report Details</span>
+            </div>
+            <button class="ao-mclose" onclick="closeView()">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div class="ao-mbody">
+            <div class="vm-grid" id="viewContent">
+                <div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--gray-500);">
+                    Loading...
+                </div>
+            </div>
+        </div>
+        <div class="ao-mfooter">
+            <button class="btn btn-secondary" onclick="closeView()">Close</button>
+            <button class="btn btn-primary" onclick="openAssignFromView()">
+                <span class="material-symbols-outlined">send</span> Assign Office
+            </button>
+        </div>
+    </div>
+
+    <!-- â”€â”€ Assign Office Modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <div class="ao-modal assign-modal" id="assignModal">
+        <div class="ao-mheader">
+            <div class="ao-mtitle">
+                <span class="ao-mstep">3. Assign Office (Choose Office)</span>
+            </div>
+            <button class="ao-mclose" onclick="closeAssign()">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div class="ao-mbody">
+            <div class="am-grid">
+
+                <!-- Left: report summary + recommended -->
+                <div>
+                    <p style="font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:10px;">Report Summary</p>
+                    <div class="am-summ">
+                        <div class="am-ref" id="amRef">-</div>
+                        <div class="am-title" id="amTitle">-</div>
+                        <div class="am-loc">
+                            <span class="material-symbols-outlined" style="font-size:13px;">location_on</span>
+                            <span id="amLoc">-</span>
+                        </div>
+                        <div style="margin-top:10px;">
+                            <div style="font-size:11px;color:var(--gray-500);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;">Category</div>
+                            <div id="amCat">-</div>
+                        </div>
+                    </div>
+
+                    <p style="font-size:13px;font-weight:700;color:var(--gray-700);margin-bottom:8px;">Recommended Office</p>
+                    <div class="am-rec" id="amRecBox" style="background:var(--primary-light);">
+                        <div class="am-rec-icon">
+                            <span class="material-symbols-outlined" id="amRecIcon">construction</span>
+                        </div>
+                        <div>
+                            <div class="am-rec-tag">Recommended</div>
+                            <div class="am-rec-name" id="amRecName">City Engineering Office</div>
+                            <div class="am-rec-sub" id="amRecSub">Based on category: Infrastructure</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: form -->
+                <div>
+                    <div style="margin-bottom:16px;">
+                        <label class="am-label">
+                            Select Office <span style="color:#EF4444;">*</span>
+                        </label>
+                        <select class="am-select" id="amOfficeSelect" aria-label="Office to assign">
+                            <option value="CEO">City Engineering Office</option>
+                            <option value="CENRO">CENRO (Environmental Office)</option>
+                        </select>
+                    </div>
+
+                    <div style="margin-bottom:16px;">
+                        <label class="am-label">
+                            Priority <span style="color:#EF4444;">*</span>
+                        </label>
+                        <div class="pri-pills">
+                            <div class="pp" data-p="low" onclick="selectPP(this)">
+                                <div class="pdot"></div>Low
+                            </div>
+                            <div class="pp sel" data-p="medium" onclick="selectPP(this)">
+                                <div class="pdot"></div>Medium
+                            </div>
+                            <div class="pp" data-p="high" onclick="selectPP(this)">
+                                <div class="pdot"></div>High
+                            </div>
+                            <div class="pp" data-p="critical" onclick="selectPP(this)">
+                                <div class="pdot"></div>Critical
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="am-label">Note (Optional)</label>
+                        <textarea class="am-ta" id="amNotes" rows="6" placeholder="Add any notes or instructions for the assigned office..." aria-label="Notes for the office"></textarea>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <div class="ao-mfooter">
+            <button class="btn btn-secondary" onclick="closeAssign()">Cancel</button>
+            <button class="btn btn-primary" id="amSubmitBtn" onclick="submitAssign()">
+                <span class="material-symbols-outlined">send</span> Assign Report
+            </button>
+        </div>
+    </div>
+
+    <!-- â”€â”€ Success overlay + modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ -->
+    <div class="ao-overlay" id="successOverlay" onclick="closeSuccess()"></div>
+    <div class="ao-modal success-modal" id="successModal">
+        <div style="width:60px;height:60px;border-radius:50%;background:var(--status-resolved-bg);
+       display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
+            <span class="material-symbols-outlined" style="font-size:32px;color:var(--status-resolved);">check_circle</span>
+        </div>
+        <div style="font-size:20px;font-weight:700;color:var(--gray-900);margin-bottom:8px;">Report Assigned!</div>
+        <div style="font-size:14px;color:var(--gray-500);margin-bottom:24px;">
+            Successfully assigned to <strong id="successOfficeName">-</strong>.<br>
+            The office has been notified.
+        </div>
+        <div style="display:flex;gap:10px;justify-content:center;">
+            <button class="btn btn-secondary" onclick="closeSuccess(); loadReports();">Assign Another</button>
+            <button class="btn btn-primary" onclick="location.href='monitoring.html'">View in Monitoring</button>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        // â”€â”€ State â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        var allReports = [];
+        var filtered = [];
+        var currentPage = 1;
+        var PER_PAGE = 8;
+        var activeReport = null;
+        var searchTimer = null;
+
+        var BARANGAYS = [
+            'Aplaya', 'Balabag', 'Binaton', 'Cogon', 'Colorado', 'Dawis',
+            'Dulangan', 'Goma', 'Igpit', 'Kapatagan', 'Kiagot', 'Lungag',
+            'Mahayahay', 'Matti', 'Ruparan', 'San Agustin', 'San Jose',
+            'San Miguel', 'San Roque', 'Sinawilan', 'Soong', 'Tiguman',
+            'Tres de Mayo', 'Zone 1 (Pob.)', 'Zone 2 (Pob.)', 'Zone 3 (Pob.)'
+        ];
+
+        // â”€â”€ Boot â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        document.addEventListener('DOMContentLoaded', function() {
+            populateBarangays();
+            loadStats();
+            // If navigated from report-details.html with ?id=, auto-open the assign
+            // form for that report, once the list has really loaded.
+            var id = Utils.getParam('id');
+            loadReports().then(function() {
+                var report = id && allReports.find(function(r) {
+                    return String(r.id) === id;
+                });
+                if (report) openAssign(report.id);
+            });
+        });
+
+        function populateBarangays() {
+            var sel = document.getElementById('filterBarangay');
+            BARANGAYS.forEach(function(b) {
+                var o = document.createElement('option');
+                o.value = b;
+                o.textContent = b;
+                sel.appendChild(o);
+            });
+        }
+
+        // â”€â”€ Helpers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function fmtDate(str) {
+            if (!str) return '-';
+            var d = new Date(str);
+            if (isNaN(d)) return str;
+            return Utils.shortDate(d) +
+                ', ' + Utils.shortTime(d); // one date-time style everywhere (change 155)
+        }
+
+        function normCategory(c) {
+            if (!c) return '';
+            var lc = c.toLowerCase();
+            if (lc === 'infrastructure') return 'Infrastructure';
+            if (lc === 'environment' || lc === 'environmental') return 'Environment';
+            return c;
+        }
+
+        function recOffice(category) {
+            return normCategory(category) === 'Environment' || normCategory(category) === 'Environmental' ?
+                'CENRO' : 'CEO';
+        }
+
+        function findReport(id) {
+            return allReports.find(function(r) {
+                return r.id === id;
+            }) || null;
+        }
+
+        function citizenName(r) {
+            var c = r.citizen || {};
+            return c.fullName || c.full_name || r.submitted_by || '-';
+        }
+
+        function photoPlaceholder() {
+            return '<div class="ao-thumb" style="background:var(--gray-100);display:flex;align-items:center;justify-content:center;">' +
+                '<span class="material-symbols-outlined" style="color:var(--gray-300);font-size:24px;">image</span></div>';
+        }
+
+        // â”€â”€ Stats â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function loadStats() {
+            Api.get('/api/admin/citizen-reports/summary')
+                .then(function(json) {
+                    if (!json || !json.success) return;
+                    var d = json.data;
+                    var pending = (d.submitted || 0) + (d.pending_validation || 0);
+                    document.getElementById('statTotal').textContent = pending;
+                    document.getElementById('statInfra').textContent = '-';
+                    document.getElementById('statEnv').textContent = '-';
+                    // also count by category from allReports if available
+                    if (allReports.length) {
+                        document.getElementById('statInfra').textContent =
+                            allReports.filter(function(r) {
+                                return normCategory(r.category) === 'Infrastructure';
+                            }).length;
+                        document.getElementById('statEnv').textContent =
+                            allReports.filter(function(r) {
+                                var c = normCategory(r.category);
+                                return c === 'Environment' || c === 'Environmental';
+                            }).length;
+                    }
+                })
+                .catch(function() {});
+        }
+
+        // â”€â”€ Load reports â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        // Stats with Skeleton Loaders
+        function renderStatSkeletons() {
+            var container = document.getElementById('statsContainer');
+            container.innerHTML =
+                '<div class="stat-skeleton"><div class="stat-skeleton-icon"></div><div class="stat-skeleton-content"><div class="stat-skeleton-num"></div><div class="stat-skeleton-label"></div></div></div>' +
+                '<div class="stat-skeleton"><div class="stat-skeleton-icon"></div><div class="stat-skeleton-content"><div class="stat-skeleton-num"></div><div class="stat-skeleton-label"></div></div></div>' +
+                '<div class="stat-skeleton"><div class="stat-skeleton-icon"></div><div class="stat-skeleton-content"><div class="stat-skeleton-num"></div><div class="stat-skeleton-label"></div></div></div>';
+        }
+
+        function renderStatCards(total, infra, env) {
+            var container = document.getElementById('statsContainer');
+            container.innerHTML =
+                '<div class="ao-stat"><div class="ao-stat-icon waiting"><span class="material-symbols-outlined">pending_actions</span></div><div><div class="ao-stat-num">' + Utils.esc(total) + '</div><div class="ao-stat-label">Waiting for Assignment</div></div></div>' +
+                '<div class="ao-stat"><div class="ao-stat-icon infra"><span class="material-symbols-outlined">construction</span></div><div><div class="ao-stat-num">' + Utils.esc(infra) + '</div><div class="ao-stat-label">Infrastructure</div></div></div>' +
+                '<div class="ao-stat"><div class="ao-stat-icon env"><span class="material-symbols-outlined">eco</span></div><div><div class="ao-stat-num">' + Utils.esc(env) + '</div><div class="ao-stat-label">Environment</div></div></div>';
+        }
+
+        function loadStats() {
+            renderStatSkeletons();
+            Api.get('/api/admin/citizen-reports/summary')
+                .then(function(json) {
+                    if (!json || !json.success) throw new Error();
+                    var d = json.data;
+                    var approved = d.approved || 0;
+                    var infra = 0,
+                        env = 0;
+                    if (approved) {
+                        infra = allReports.filter(function(r) {
+                            return normCategory(r.category) === 'Infrastructure';
+                        }).length;
+                        env = allReports.filter(function(r) {
+                            var c = normCategory(r.category);
+                            return c === 'Environment' || c === 'Environmental';
+                        }).length;
+                    }
+                    renderStatCards(approved, infra, env);
+                })
+                .catch(function() {
+                    renderStatCards('-', '-', '-');
+                });
+        }
+
+        function loadReports() {
+            var list = document.getElementById('reportList');
+            list.innerHTML = '<div class="ao-empty"><span class="material-symbols-outlined">pending_actions</span>Loading approved reports...</div>';
+            // Only APPROVED reports awaiting assignment appear here.
+            return Utils.fetchAllReports({ status: 'Approved' }).then(function(rows) {
+                allReports = rows;
+                allReports.sort(function(a, b) {
+                    return new Date(b.submittedAt || b.created_at) - new Date(a.submittedAt || a.created_at);
+                });
+                loadStats(); // refresh stat with category breakdown
+                applyFilters();
+            }).catch(function() {
+                list.innerHTML = '<div class="ao-empty"><span class="material-symbols-outlined">error</span>Unable to load reports.</div>';
+            });
+        }
+
+        // â”€â”€ Search + filters â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function onSearch() {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(applyFilters, 280);
+        }
+
+        function applyFilters() {
+            var q = document.getElementById('searchInput').value.trim().toLowerCase();
+            var cat = document.getElementById('filterCat').value; // 'Infrastructure' or 'Environment' or ''
+            var bgy = document.getElementById('filterBarangay').value;
+            var sort = document.getElementById('filterSort').value;
+
+            filtered = allReports.filter(function(r) {
+                var nc = normCategory(r.category);
+                if (cat && nc !== cat) return false;
+                if (bgy && r.barangay !== bgy) return false;
+                if (q) {
+                    var ref = (r.referenceNumber || r.reference_number || '').toLowerCase();
+                    var concern = (r.concern || r.issue || '').toLowerCase();
+                    var brgy = (r.barangay || '').toLowerCase();
+                    var name = citizenName(r).toLowerCase();
+                    if (ref.indexOf(q) === -1 && concern.indexOf(q) === -1 && brgy.indexOf(q) === -1 && name.indexOf(q) === -1) return false;
+                }
+                return true;
+            });
+
+            if (sort === 'oldest') {
+                filtered.sort(function(a, b) {
+                    return new Date(a.submittedAt || a.created_at) - new Date(b.submittedAt || b.created_at);
+                });
+            } else {
+                filtered.sort(function(a, b) {
+                    return new Date(b.submittedAt || b.created_at) - new Date(a.submittedAt || a.created_at);
+                });
+            }
+
+            currentPage = 1;
+            renderTable();
+        }
+
+        // â”€â”€ Render table â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function renderTable() {
+            var list = document.getElementById('reportList');
+            var start = (currentPage - 1) * PER_PAGE;
+            var page = filtered.slice(start, start + PER_PAGE);
+            var total = filtered.length;
+
+            if (total === 0) {
+                list.innerHTML = '<div class="ao-empty"><span class="material-symbols-outlined">inbox</span>No approved reports awaiting assignment.</div>';
+                document.getElementById('pgInfo').textContent = 'Showing 0 reports';
+                document.getElementById('pgBtns').innerHTML = '';
+                return;
+            }
+
+            var rows = page.map(function(r) {
+                var ref = r.referenceNumber || r.reference_number || String(r.id);
+                var concern = r.concern || r.issue || '-';
+                var cat = normCategory(r.category);
+                var barangay = r.barangay || '-';
+                var fullLoc = r.fullAddress || [r.street, r.purok, r.barangay, r.city || 'Digos City'].filter(Boolean).join(', ') || '-';
+                var date = fmtDate(r.submittedAt || r.created_at);
+                var photo = r.imageUrl || r.photo_url || null;
+                var status = r.status || '-';
+
+                var catBadge = Utils.categoryBadge(cat);
+                var imgHtml = photo ?
+                    '<img class="ao-thumb" src="' + Utils.safeUrl(photo) + '" alt="' + Utils.esc(concern) + '" onerror="this.outerHTML=\'<div class=ao-thumb style=background:var(--gray-100);display:flex;align-items:center;justify-content:center><span class=material-symbols-outlined style=color:var(--gray-500)>image</span></div>\'" />' :
+                    '<div class="ao-thumb" style="background:var(--gray-100);display:flex;align-items:center;justify-content:center;"><span class="material-symbols-outlined" style="color:var(--gray-500);">image</span></div>';
+
+                return '<div class="ao-report-row">' +
+                    imgHtml +
+                    '<div>' +
+                    '<div class="ao-ref">' + Utils.esc(ref) + '</div>' +
+                    '<div class="ao-rtitle">' + Utils.esc(concern) + '</div>' +
+                    '<div class="ao-loc"><span class="material-symbols-outlined">location_on</span>' + Utils.esc(fullLoc) + '</div>' +
+                    '</div>' +
+                    '<div>' + catBadge + '</div>' +
+                    '<div>' + Utils.statusBadge(status) + '</div>' +
+                    '<div class="ao-date">' + Utils.esc(date) + '</div>' +
+                    '<div class="ao-actions">' +
+                    '<button class="btn-view" onclick="openView(' + Utils.esc(JSON.stringify(r.id)) + ')">View Report</button>' +
+                    '<button class="btn-assign-sm" onclick="openAssign(' + Utils.esc(JSON.stringify(r.id)) + ')">Assign Office</button>' +
+                    '</div>' +
+                    '</div>';
+            });
+
+            list.innerHTML = rows.join('');
+
+            document.getElementById('pgInfo').textContent =
+                'Showing ' + (start + 1) + ' to ' + Math.min(start + PER_PAGE, total) + ' of ' + total + ' report' + (total !== 1 ? 's' : '');
+
+            var pages = Math.ceil(total / PER_PAGE);
+            var html = '<button class="pg-btn" onclick="goPage(' + (currentPage - 1) + ')"' + (currentPage === 1 ? ' disabled' : '') + '>' +
+                '<span class="material-symbols-outlined">chevron_left</span></button>';
+            Utils.pageNumbers(currentPage, pages).forEach(function(i) {
+                if (!i) { html += '<span class="page-gap">…</span>'; return; }
+                html += '<button class="pg-btn' + (i === currentPage ? ' active' : '') + '" onclick="goPage(' + i + ')">' + i + '</button>';
+            });
+            html += '<button class="pg-btn" onclick="goPage(' + (currentPage + 1) + ')"' + (currentPage === pages ? ' disabled' : '') + '>' +
+                '<span class="material-symbols-outlined">chevron_right</span></button>';
+            document.getElementById('pgBtns').innerHTML = html;
+        }
+
+        function goPage(p) {
+            var pages = Math.ceil(filtered.length / PER_PAGE);
+            if (p < 1 || p > pages) return;
+            currentPage = p;
+            renderTable();
+            document.querySelector('.ao-layout').scrollIntoView({
+                behavior: 'smooth'
+            });
+        }
+
+        // â”€â”€ View modal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function openView(id) {
+            activeReport = findReport(id);
+            document.getElementById('modalOverlay').classList.add('open');
+            document.getElementById('viewModal').classList.add('open');
+
+            var content = document.getElementById('viewContent');
+            content.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--gray-500);">Loading...</div>';
+
+            Api.get('/api/admin/citizen-reports/' + id)
+                .then(function(json) {
+                    if (!json || !json.success) throw new Error();
+                    var r = json.data;
+                    activeReport = r;
+
+                    var cat = normCategory(r.category);
+                    var concern = r.concern || r.issue || '-';
+                    var citizen = r.citizen || {};
+                    var name = citizen.fullName || citizen.full_name || '-';
+                    var phone = citizen.phoneNumber || citizen.phone || '-';
+                    var photo = r.imageUrl || r.photo_url || null;
+                    var ref = r.referenceNumber || r.reference_number || String(r.id);
+
+                    var imgHtml = photo ?
+                        '<img class="vm-photo" src="' + Utils.safeUrl(photo) + '" alt="' + Utils.esc(concern) + '" onerror="this.style.display=\'none\'" />' :
+                        '<div class="vm-photo" style="background:var(--gray-100);display:flex;align-items:center;justify-content:center;">' +
+                        '<span class="material-symbols-outlined" style="font-size:40px;color:var(--gray-300);">image</span></div>';
+
+                    var actLog = r.activityLog || [];
+                    var tlHtml = '';
+                    if (actLog.length > 0) {
+                        var rows = actLog.map(function(a) {
+                            return '<div class="vm-tl-row">' +
+                                '<div class="vm-tl-dot' + (a.status === 'Resolved' ? ' done' : '') + '"></div>' +
+                                '<div>' +
+                                '<div class="vm-tl-note">' + Utils.esc(a.title || a.status) + '</div>' +
+                                '<div class="vm-tl-time">' + Utils.esc(fmtDate(a.timestamp || a.created_at)) + '</div>' +
+                                '</div></div>';
+                        });
+                        tlHtml = '<div class="vm-tl"><div class="vm-tl-h">Status Timeline</div>' + rows.join('') + '</div>';
+                    }
+
+                    content.innerHTML =
+                        '<div>' + imgHtml + '</div>' +
+                        '<div>' +
+                        '<div class="vm-badges">' + Utils.categoryBadge(cat) + ' ' + Utils.statusBadge(r.status) + '</div>' +
+                        '<div class="vm-title">' + Utils.esc(concern) + '</div>' +
+                        '<div class="vm-loc"><span class="material-symbols-outlined" style="font-size:14px">location_on</span>' + Utils.esc(r.fullAddress || [r.street, r.purok, r.barangay, r.city || 'Digos City'].filter(Boolean).join(', ') || '-') + '</div>' +
+                        '<div class="vm-dlabel">Description</div>' +
+                        '<div class="vm-desc">' + Utils.esc(r.description || '-') + '</div>' +
+                        '<div class="vm-meta">' +
+                        '<div class="vm-meta-item"><strong>' + Utils.esc(ref) + '</strong>Reference No.</div>' +
+                        '<div class="vm-meta-item"><strong>' + Utils.esc(name) + '</strong>Submitted By</div>' +
+                        '<div class="vm-meta-item"><strong>' + Utils.esc(phone) + '</strong>Contact</div>' +
+                        '<div class="vm-meta-item"><strong>' + Utils.esc(r.submittedAt || r.created_at || '') + '</strong>Date Submitted</div>' +
+                        '</div>' +
+                        tlHtml +
+                        '</div>';
+                })
+                .catch(function() {
+                    content.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:40px;color:var(--gray-500);">Unable to load report details.</div>';
+                });
+        }
+
+        function closeView() {
+            document.getElementById('viewModal').classList.remove('open');
+            document.getElementById('modalOverlay').classList.remove('open');
+        }
+
+        function openAssignFromView() {
+            closeView();
+            if (activeReport) openAssign(activeReport.id);
+        }
+
+        // â”€â”€ Assign form (full page view) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        function openAssign(id) {
+            var r = findReport(id) || activeReport;
+            if (!r) return;
+            activeReport = r;
+
+            var cat = normCategory(r.category);
+            var concern = r.concern || r.issue || '-';
+            var ref = r.referenceNumber || r.reference_number || String(r.id);
+            var citizen = r.citizen || {};
+            var name = citizen.fullName || citizen.full_name || '-';
+            var photo = r.imageUrl || r.photo_url || null;
+
+            // Photo - use real URL or hide
+            var imgEl = document.getElementById('afPhoto');
+            if (photo) {
+                imgEl.src = photo;
+                imgEl.style.display = 'block';
+            } else {
+                imgEl.style.display = 'none';
+            }
+
+            document.getElementById('afRef').textContent = ref;
+            document.getElementById('afIssue').textContent = concern;
+            document.getElementById('afBarangay').textContent = r.fullAddress || [r.street, r.purok, r.barangay, r.city || 'Digos City'].filter(Boolean).join(', ') || '-';
+            document.getElementById('afDate').textContent = fmtDate(r.submittedAt || r.created_at);
+            document.getElementById('afSubmittedBy').textContent = name;
+            document.getElementById('afCategory').innerHTML = Utils.categoryBadge(cat);
+
+            // Load offices from API (with skeleton loaders)
+            loadOfficesForAssign();
+
+            // Update "why this office" description based on category
+            var whyDesc = cat === 'Environmental' || cat === 'Environment' ?
+                'Handles environmental concerns such as illegal dumping, garbage collection, soil erosion, and overgrown vegetation.' :
+                'This office is responsible for infrastructure maintenance and repairs in the city.';
+            document.getElementById('afWhyDesc').textContent = whyDesc;
+
+            // Reset form
+            var otherSelect = document.getElementById('afOtherSelect');
+            if (otherSelect) otherSelect.value = '';
+            document.getElementById('afNotes').value = '';
+            document.getElementById('afCharCount').textContent = '0';
+
+            // Show form, hide list
+            document.querySelector('.ao-stats').style.display = 'none';
+            document.querySelector('.ao-layout').style.display = 'none';
+            document.getElementById('assignFormView').style.display = 'block';
+        }
+
+        function closeAssignForm() {
+            document.querySelector('.ao-stats').style.display = '';
+            document.querySelector('.ao-layout').style.display = '';
+            document.getElementById('assignFormView').style.display = 'none';
+            activeReport = null;
+        }
+
+        // Office Loading Functions
+        var cachedOffices = null;
+
+        function renderOfficeSkeletons() {
+            var container = document.getElementById('afOfficeContainer');
+            container.innerHTML =
+                '<div class="office-card-skeleton">' +
+                '<div class="office-card-skeleton-icon"></div>' +
+                '<div class="office-card-skeleton-info">' +
+                '<div class="office-card-skeleton-name"></div>' +
+                '<div class="office-card-skeleton-desc"></div>' +
+                '</div>' +
+                '</div>' +
+                '<div class="office-card-skeleton">' +
+                '<div class="office-card-skeleton-icon"></div>' +
+                '<div class="office-card-skeleton-info">' +
+                '<div class="office-card-skeleton-name"></div>' +
+                '<div class="office-card-skeleton-desc"></div>' +
+                '</div>' +
+                '</div>';
+        }
+
+        function getOfficeIcon(office) {
+            var handlesCat = (office.handles_category || '').toLowerCase();
+            if (handlesCat.includes('environmental') || handlesCat.includes('environment')) {
+                return 'eco';
+            }
+            return 'business';
+        }
+
+        function getOfficeIconClass(office) {
+            var handlesCat = (office.handles_category || '').toLowerCase();
+            if (handlesCat.includes('environmental') || handlesCat.includes('environment')) {
+                return 'env';
+            }
+            return '';
+        }
+
+        function renderOfficeCards(offices) {
+            if (!offices || offices.length === 0) {
+                var container = document.getElementById('afOfficeContainer');
+                container.innerHTML = '<div style="color:var(--gray-500);font-size:13px;padding:16px;text-align:center;">No offices available</div>';
+                return;
+            }
+
+            // Find recommended office based on active report category
+            var recAbbr = null;
+            if (activeReport) {
+                var cat = normCategory(activeReport.category);
+                recAbbr = (cat === 'Environmental' || cat === 'Environment') ? 'CENRO' : 'CEO';
+            }
+
+            var html = offices.map(function(office) {
+                var isRec = office.abbreviation === recAbbr;
+                var iconClass = getOfficeIconClass(office);
+                var icon = getOfficeIcon(office);
+
+                return '<div class="af-office-card' + (isRec ? ' sel' : '') + '" data-office="' + Utils.esc(office.abbreviation) + '" onclick="selectOfficeCard(this, ' + Utils.jsArg(office.abbreviation) + ')">' +
+                    '<div class="af-office-icon' + (iconClass ? ' ' + iconClass : '') + '">' +
+                    '<span class="material-symbols-outlined">' + icon + '</span>' +
+                    '</div>' +
+                    '<div class="af-office-info">' +
+                    '<div class="af-office-name-row">' +
+                    '<span class="af-office-name">' + Utils.esc(office.name) + '</span>' +
+                    (isRec ? '<span class="af-rec-badge">Recommended</span>' : '') +
+                    '</div>' +
+                    '<div class="af-office-desc">' + Utils.esc(office.description || 'No description available') + '</div>' +
+                    '</div>' +
+                    '<div class="af-office-check"><span class="material-symbols-outlined">check</span></div>' +
+                    '</div>';
+            }).join('');
+
+            document.getElementById('afOfficeContainer').innerHTML = html;
+        }
+
+        function populateOtherOffices(offices) {
+            var select = document.getElementById('afOtherSelect');
+            if (!select) return;
+            select.innerHTML = '<option value="">Select another office</option>';
+            offices.forEach(function(office) {
+                var opt = document.createElement('option');
+                opt.value = office.abbreviation;
+                opt.textContent = office.name + ' (' + office.abbreviation + ')';
+                select.appendChild(opt);
+            });
+        }
+
+        function loadOfficesForAssign() {
+            if (cachedOffices) {
+                renderOfficeCards(cachedOffices);
+                populateOtherOffices(cachedOffices);
+                return;
+            }
+
+            renderOfficeSkeletons();
+
+            Api.get('/api/admin/offices')
+                .then(function(json) {
+                    if (!json || !json.success) throw new Error();
+                    var offices = (json.data && json.data.data) ? json.data.data : (json.data || []);
+                    cachedOffices = offices;
+                    renderOfficeCards(offices);
+                    populateOtherOffices(offices);
+                })
+                .catch(function() {
+                    document.getElementById('afOfficeContainer').innerHTML = '<div style="color:var(--red-600);font-size:13px;padding:16px;text-align:center;">Unable to load offices. Please try again.</div>';
+                });
+        }
+
+        function selectOfficeCard(el, officeAbbr) {
+            document.querySelectorAll('.af-office-card').forEach(function(c) {
+                c.classList.remove('sel');
+            });
+            el.classList.add('sel');
+            var otherSel = document.getElementById('afOtherSelect');
+            if (otherSel) otherSel.value = '';
+
+            // Update "why this office" description
+            if (cachedOffices) {
+                var office = cachedOffices.find(function(o) {
+                    return o.abbreviation === officeAbbr;
+                });
+                if (office) {
+                    document.getElementById('afWhyDesc').textContent = office.description || 'This office handles the assigned type of concern.';
+                }
+            }
+        }
+
+        function selectOtherOffice(val) {
+            if (!val) return;
+            document.querySelectorAll('.af-office-card').forEach(function(c) {
+                c.classList.remove('sel');
+            });
+
+            // Update "why this office" description
+            if (cachedOffices) {
+                var office = cachedOffices.find(function(o) {
+                    return o.abbreviation === val;
+                });
+                if (office) {
+                    document.getElementById('afWhyDesc').textContent = office.description || 'This office handles the assigned type of concern.';
+                }
+            }
+        }
+
+        function selectAfPP(el) {
+            document.querySelectorAll('.af-pp').forEach(function(p) {
+                p.classList.remove('sel');
+            });
+            el.classList.add('sel');
+        }
+
+        // â”€â”€ Submit assignment - real API â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+        async function submitAssignForm() {
+            if (!activeReport) return;
+
+            var selCard = document.querySelector('.af-office-card.sel');
+            var otherSel = document.getElementById('afOtherSelect') ? document.getElementById('afOtherSelect').value : '';
+            var officeAbbr = otherSel || (selCard ? selCard.getAttribute('data-office') : '');
+            var notes = document.getElementById('afNotes').value.trim();
+
+            if (!officeAbbr) {
+                Utils.showToast('Please select an office.', 'error');
+                return;
+            }
+
+            // Look up government office object
+            var officeObj = null;
+            if (cachedOffices) {
+                officeObj = cachedOffices.find(function(o) {
+                    return o.abbreviation === officeAbbr;
+                });
+            } else {
+                // Fallback: fetch if not cached
+                var officeJson = await Api.get('/api/admin/offices').catch(function() {
+                    return null;
+                });
+                var offices = (officeJson && officeJson.success) ?
+                    ((officeJson.data && officeJson.data.data) ? officeJson.data.data : (officeJson.data || [])) : [];
+                officeObj = offices.find(function(o) {
+                    return o.abbreviation === officeAbbr;
+                });
+            }
+
+            var officeId = officeObj ? officeObj.id : officeAbbr; // Use abbreviation as fallback
+
+
+
+            var btn = document.getElementById('afSubmitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="material-symbols-outlined" style="animation:spin 1s linear infinite">sync</span> Assigning...';
+
+            var reportId = activeReport.id;
+
+            Api.action('POST', '/api/admin/citizen-reports/' + reportId + '/assign', {
+                office_id: officeId,
+                notes: notes || undefined
+            }, {
+                loading: 'Assigning report\u2026',
+                success: null, // we handle success manually below
+                errorTitle: 'Assignment Failed',
+                silent: false,
+                onAction: function() {}
+            }).then(function(json) {
+                if (!json) return; // CwModal.error already shown
+                var names = {
+                    CEO: 'City Engineering Office',
+                    CENRO: 'CENRO'
+                };
+                document.getElementById('successOfficeName').textContent = officeObj ? officeObj.name : (names[office] || office);
+
+                closeAssignForm();
+                allReports = allReports.filter(function(r) {
+                    return r.id !== reportId;
+                });
+                activeReport = null;
+                applyFilters();
+                loadStats();
+
+                document.getElementById('successOverlay').classList.add('open');
+                document.getElementById('successModal').classList.add('open');
+            }).finally(function() {
+                btn.disabled = false;
+                btn.innerHTML = '<span class="material-symbols-outlined">send</span> Assign Report';
+            });
+        }
+
+        function closeAssign() {}
+
+        function closeAllModals() {
+            closeView();
+        }
+
+        function selectPP(el) {}
+
+        function closeSuccess() {
+            document.getElementById('successModal').classList.remove('open');
+            document.getElementById('successOverlay').classList.remove('open');
+        }
+    </script>
+</body>
+
+</html>
+
+<script>
+    // ========================================
+    // FIX: Load stats from server with skeleton
+    // ========================================
+    (function() {
+        var originalLoadStats = window.loadStats;
+
+        window.loadStats = function() {
+            var container = document.getElementById('statsContainer') || document.querySelector('.ao-stats');
+            if (!container) return;
+
+            // Show skeleton loading
+            container.innerHTML = '<div class="ao-stat sk-card"><div class="ao-stat-icon waiting" style="opacity:0.3;"><span class="material-symbols-outlined">pending_actions</span></div><div style="flex:1;"><div class="sk-box" style="width:60px;height:28px;"></div><div class="sk-box" style="width:140px;height:14px;margin-top:6px;"></div></div></div><div class="ao-stat sk-card"><div class="ao-stat-icon infra" style="opacity:0.3;"><span class="material-symbols-outlined">construction</span></div><div style="flex:1;"><div class="sk-box" style="width:60px;height:28px;"></div><div class="sk-box" style="width:100px;height:14px;margin-top:6px;"></div></div></div><div class="ao-stat sk-card"><div class="ao-stat-icon env" style="opacity:0.3;"><span class="material-symbols-outlined">eco</span></div><div style="flex:1;"><div class="sk-box" style="width:60px;height:28px;"></div><div class="sk-box" style="width:100px;height:14px;margin-top:6px;"></div></div></div>';
+
+            Api.get('/api/admin/citizen-reports/summary').then(function(json) {
+                if (!json || !json.success) throw new Error();
+                var d = json.data;
+                var pending = (d.submitted || 0) + (d.pending_validation || 0);
+                var infraCount = 0,
+                    envCount = 0;
+                if (window.allReports && window.allReports.length) {
+                    infraCount = window.allReports.filter(function(r) {
+                        return (r.category || '').toLowerCase() === 'infrastructure';
+                    }).length;
+                    envCount = window.allReports.filter(function(r) {
+                        var c = (r.category || '').toLowerCase();
+                        return c === 'environment' || c === 'environmental';
+                    }).length;
+                }
+                container.innerHTML = '<div class="ao-stat"><div class="ao-stat-icon waiting"><span class="material-symbols-outlined">pending_actions</span></div><div><div class="ao-stat-num">' + Utils.esc(pending) + '</div><div class="ao-stat-label">Waiting for Assignment</div></div></div><div class="ao-stat"><div class="ao-stat-icon infra"><span class="material-symbols-outlined">construction</span></div><div><div class="ao-stat-num">' + infraCount + '</div><div class="ao-stat-label">Infrastructure</div></div></div><div class="ao-stat"><div class="ao-stat-icon env"><span class="material-symbols-outlined">eco</span></div><div><div class="ao-stat-num">' + envCount + '</div><div class="ao-stat-label">Environment</div></div></div>';
+            }).catch(function() {
+                container.innerHTML = '<div class="ao-stat"><div class="ao-stat-icon waiting"><span class="material-symbols-outlined">pending_actions</span></div><div><div class="ao-stat-num">0</div><div class="ao-stat-label">Waiting for Assignment</div></div></div><div class="ao-stat"><div class="ao-stat-icon infra"><span class="material-symbols-outlined">construction</span></div><div><div class="ao-stat-num">0</div><div class="ao-stat-label">Infrastructure</div></div></div><div class="ao-stat"><div class="ao-stat-icon env"><span class="material-symbols-outlined">eco</span></div><div><div class="ao-stat-num">0</div><div class="ao-stat-label">Environment</div></div></div>';
+            });
+        };
+        if (document.readyState === 'complete' || document.readyState === 'interactive') {
+            setTimeout(function() {
+                window.loadStats();
+            }, 100);
+        }
+    })();
+</script>

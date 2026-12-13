@@ -1,0 +1,549 @@
+/* ═══════════════════════════════════════════════════════════════
+   CivilWatch — Three-Portal Login Styles
+   portal-login.css
+   ═══════════════════════════════════════════════════════════════ */
+
+/* ── Reset & Base ─────────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+/* ── Full-screen background ───────────────────────────────────── */
+.login-bg {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(145deg, #0D2D6B 0%, #1344B5 45%, #1A56DB 100%);
+  transition: background 0.6s ease;
+  z-index: 0;
+}
+
+/* Subtle network/grid overlay — purely decorative */
+.login-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(circle at 20% 20%, rgba(255,255,255,0.04) 0%, transparent 50%),
+    radial-gradient(circle at 80% 80%, rgba(255,255,255,0.03) 0%, transparent 50%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.025'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+/* Animated light orbs */
+.login-bg::after {
+  content: '';
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
+  top: -150px;
+  right: -150px;
+  pointer-events: none;
+}
+
+.orb-bottom {
+  position: fixed;
+  width: 500px;
+  height: 500px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.04) 0%, transparent 70%);
+  bottom: -180px;
+  left: -120px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── Page layout ──────────────────────────────────────────────── */
+.login-page {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 100px 20px 40px;
+}
+
+/* ── Portal selector — top-right ──────────────────────────────── */
+.portal-selector {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 50px;
+  padding: 6px 8px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+}
+
+.portal-selector-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.65);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0 6px 0 4px;
+  white-space: nowrap;
+}
+
+.portal-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: 40px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  letter-spacing: 0.03em;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  color: rgba(255, 255, 255, 0.75);
+  background: transparent;
+  white-space: nowrap;
+}
+
+.portal-btn .btn-icon {
+  font-size: 16px;
+  line-height: 1;
+  font-family: 'Material Symbols Outlined';
+  font-weight: 300;
+  font-style: normal;
+  letter-spacing: normal;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.portal-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+.portal-btn.active {
+  color: #fff;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+}
+
+/* Active state colours per portal (set via JS custom props) */
+.portal-btn[data-portal="superAdmin"].active { background: #1855B8; }
+.portal-btn[data-portal="ceo"].active        { background: #B83225; }
+.portal-btn[data-portal="cenro"].active      { background: #138B52; }
+
+/* Tooltip */
+.portal-btn::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  background: rgba(15, 25, 50, 0.92);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  padding: 6px 12px;
+  border-radius: 8px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.2s ease;
+  box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+  z-index: 200;
+}
+
+.portal-btn::before {
+  content: '';
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  transform: translateX(-50%);
+  border: 5px solid transparent;
+  border-bottom-color: rgba(15, 25, 50, 0.92);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  z-index: 200;
+}
+
+.portal-btn:hover::after,
+.portal-btn:hover::before {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.portal-btn:hover::before {
+  transform: translateX(-50%);
+}
+
+/* ── Login card ───────────────────────────────────────────────── */
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  background: #fff;
+  border-radius: 24px;
+  box-shadow: 0 24px 72px rgba(0,0,0,0.22), 0 8px 24px rgba(0,0,0,0.1);
+  padding: 48px 40px 40px;
+  animation: cardIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(28px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* ── Portal logo area ─────────────────────────────────────────── */
+.card-logo-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  min-height: 110px;
+}
+
+.card-logo {
+  max-width: 110px;
+  max-height: 110px;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  display: block;
+}
+
+/* Super Admin: CVlogo.jpg is a compact graphic — render it larger. */
+.card-logo.logo-super-admin {
+  max-width: 148px;
+  max-height: 148px;
+}
+
+.card-logo.swapping {
+  opacity: 0;
+  transform: scale(0.85);
+}
+
+/* ── Card headings ────────────────────────────────────────────── */
+.card-title {
+  font-size: 26px;
+  font-weight: 800;
+  color: #111827;
+  text-align: center;
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+  transition: color 0.3s ease;
+}
+
+.card-subtitle {
+  font-size: 13px;
+  font-weight: 500;
+  color: #6B7280;
+  text-align: center;
+  margin-bottom: 32px;
+  min-height: 36px;             /* prevents layout shift for 2-line subtitle */
+  line-height: 1.4;
+  transition: opacity 0.25s ease;
+}
+
+/* Accent bar under title (colour-coded per portal) */
+.card-accent-bar {
+  width: 36px;
+  height: 3px;
+  border-radius: 2px;
+  margin: 8px auto 16px;
+  background: #1855B8;
+  transition: background 0.4s ease, width 0.3s ease;
+}
+
+/* ── Form elements ────────────────────────────────────────────── */
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 7px;
+  letter-spacing: 0.01em;
+}
+
+.input-wrap {
+  position: relative;
+}
+
+.form-input {
+  width: 100%;
+  height: 46px;
+  border: 1.5px solid #E5E7EB;
+  border-radius: 12px;
+  padding: 0 44px 0 14px;
+  font-size: 14px;
+  color: #1F2937;
+  background: #fff;
+  font-family: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+}
+
+.form-input:focus {
+  border-color: var(--portal-color, #1855B8);
+  box-shadow: 0 0 0 3px var(--portal-color-alpha, rgba(24,85,184,0.12));
+}
+
+.form-input::placeholder { color: #9CA3AF; }
+
+/* Input icon (right side) */
+.input-icon {
+  position: absolute;
+  right: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: #9CA3AF;
+  pointer-events: none;
+  font-family: 'Material Symbols Outlined';
+  font-weight: 300;
+  font-style: normal;
+  letter-spacing: normal;
+  user-select: none;
+  line-height: 1;
+}
+
+/* Password toggle button */
+.pw-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  color: #9CA3AF;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  transition: color 0.2s, background 0.2s;
+}
+
+.pw-toggle:hover { color: #374151; background: #F3F4F6; }
+
+.pw-toggle .material-symbols-outlined { font-size: 18px; }
+
+/* ── Remember me + Forgot password row ───────────────────────── */
+.form-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24px;
+}
+
+.remember-label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+  user-select: none;
+}
+
+.remember-label input[type="checkbox"] {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--portal-color, #1855B8);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.forgot-link {
+  font-size: 12.5px;
+  color: var(--portal-color, #1855B8);
+  text-decoration: none;
+  font-weight: 500;
+  transition: opacity 0.2s;
+}
+
+.forgot-link:hover { opacity: 0.75; text-decoration: underline; }
+
+/* ── Sign-in button ───────────────────────────────────────────── */
+.login-btn {
+  width: 100%;
+  height: 48px;
+  background: var(--portal-color, #1855B8);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: background 0.25s ease, box-shadow 0.25s ease, transform 0.15s ease;
+  box-shadow: 0 4px 14px var(--portal-color-shadow, rgba(24,85,184,0.3));
+}
+
+.login-btn:hover:not(:disabled) {
+  background: var(--portal-color-dark, #1344B5);
+  box-shadow: 0 6px 20px var(--portal-color-shadow, rgba(24,85,184,0.4));
+  transform: translateY(-1px);
+}
+
+.login-btn:active:not(:disabled) { transform: translateY(0); }
+
+.login-btn:disabled {
+  opacity: 0.75;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.login-btn .material-symbols-outlined { font-size: 20px; }
+
+/* Loading spinner on the button */
+.btn-spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255,255,255,0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  flex-shrink: 0;
+}
+
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Error message ────────────────────────────────────────────── */
+.login-error {
+  display: none;
+  align-items: center;
+  gap: 8px;
+  background: #FFF0EE;
+  border: 1px solid #FECACA;
+  border-radius: 10px;
+  padding: 11px 14px;
+  font-size: 13px;
+  color: #9A2A1E;
+  margin-bottom: 16px;
+  animation: fadeIn 0.25s ease;
+}
+
+.login-error.visible { display: flex; }
+
+.login-error .material-symbols-outlined { font-size: 17px; flex-shrink: 0; }
+
+/* ── Card footer ──────────────────────────────────────────────── */
+.card-footer {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #F3F4F6;
+  text-align: center;
+}
+
+.footer-timeout {
+  font-size: 12px;
+  color: #6B7280;
+  margin-bottom: 4px;
+}
+
+.footer-timeout strong { color: #374151; font-weight: 700; }
+
+.footer-org {
+  font-size: 12px;
+  color: #9CA3AF;
+  transition: opacity 0.3s ease;
+}
+
+/* ── Background transition layer ─────────────────────────────── */
+/* We animate --portal-color CSS variables on :root for smooth bg changes */
+.login-bg {
+  transition: background 0.5s ease;
+}
+
+/* ── Fade utility ─────────────────────────────────────────────── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fade-in {
+  animation: fadeIn 0.3s ease both;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   RESPONSIVE
+   ══════════════════════════════════════════════════════════════ */
+
+/* Tablet — 768px */
+@media (max-width: 768px) {
+  .portal-selector {
+    right: 12px;
+    top: 12px;
+    gap: 4px;
+    padding: 5px 6px;
+  }
+
+  .portal-selector-label { display: none; }
+
+  .portal-btn {
+    padding: 8px 10px;
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  .portal-btn .btn-label { display: none; }
+
+  .login-card {
+    padding: 36px 28px 32px;
+    border-radius: 20px;
+  }
+
+  .login-page { padding-top: 80px; }
+}
+
+/* Mobile — 480px */
+@media (max-width: 480px) {
+  .login-card {
+    padding: 28px 20px 24px;
+    border-radius: 16px;
+    box-shadow: 0 16px 48px rgba(0,0,0,0.2);
+  }
+
+  .card-title { font-size: 22px; }
+
+  .portal-btn {
+    padding: 7px 9px;
+  }
+
+  .form-input { height: 44px; }
+
+  .login-btn { height: 46px; }
+}
+
+/* Very small screens */
+@media (max-width: 360px) {
+  .portal-btn { padding: 6px 7px; }
+  .portal-btn .btn-icon { font-size: 15px; }
+}

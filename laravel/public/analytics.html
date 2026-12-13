@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var role = localStorage.getItem('cw_role');
+        if (!role) {
+            window.location.replace('index.html');
+        } else if (role !== 'super_admin') {
+            window.location.replace(role === 'ceo' ? 'offices/ceo/dashboard.html' : 'offices/cenro/dashboard.html');
+        }
+    })();
+</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Analytics — CIVILWATCH Admin</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/cards.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/badges.css" />
+    <link rel="stylesheet" href="/css/charts.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+</head>
+
+<body data-page="analytics">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+
+                <!-- Header -->
+                <div class="analytics-header">
+                    <div>
+                        <h1 class="page-title">Analytics</h1>
+                        <p class="page-subtitle">Reports, users and the most frequent issue for each day (Philippine time).</p>
+                    </div>
+                    <form class="da-filters" id="rangeForm">
+                        <div class="toggle-group" role="group" aria-label="Date range">
+                            <button type="button" class="toggle-btn" data-days="7">7 days</button>
+                            <button type="button" class="toggle-btn active" data-days="30">30 days</button>
+                            <button type="button" class="toggle-btn" data-days="90">90 days</button>
+                        </div>
+                        <label class="da-date">From <input type="date" id="rangeFrom" required /></label>
+                        <label class="da-date">To <input type="date" id="rangeTo" required /></label>
+                        <button type="submit" class="btn btn-primary">Apply</button>
+                    </form>
+                </div>
+
+                <!-- Daily dashboard -->
+                <div class="da-tiles" id="dailyTiles"></div>
+
+                <div class="da-charts">
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div>
+                                <div class="chart-title">Reports per day</div>
+                                <div class="chart-subtitle" id="perDaySubtitle">&nbsp;</div>
+                            </div>
+                        </div>
+                        <div class="chart-container" style="height:260px;">
+                            <canvas id="perDayChart" role="img" aria-label="Reports per day. The same numbers are in the daily table below."></canvas>
+                        </div>
+                    </div>
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div>
+                                <div class="chart-title">Most frequent reports</div>
+                                <div class="chart-subtitle">In the selected dates</div>
+                            </div>
+                        </div>
+                        <div class="chart-container" style="height:260px;">
+                            <canvas id="frequentChart" role="img" aria-label="Most frequent reports in the selected dates"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-card da-table-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Most frequent report each day</div>
+                            <div class="chart-subtitle">Newest day first. Days where several reports share the highest count list all of them.</div>
+                        </div>
+                        <label class="da-date"><input type="checkbox" id="hideEmpty" /> Hide days with no reports</label>
+                    </div>
+                    <div class="da-table-scroll">
+                        <table class="da-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">Date</th>
+                                    <th scope="col" class="num">Reports</th>
+                                    <th scope="col">Most frequent report</th>
+                                    <th scope="col">Other reports that day</th>
+                                    <th scope="col" class="num">New users</th>
+                                </tr>
+                            </thead>
+                            <tbody id="dailyRows"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="chart-card da-table-card">
+                    <div class="chart-header">
+                        <div>
+                            <div class="chart-title">Office performance</div>
+                            <div class="chart-subtitle" id="performanceNote">&nbsp;</div>
+                        </div>
+                        <a class="btn btn-secondary" href="/print-report.html"><span class="material-symbols-outlined">print</span> Print report</a>
+                    </div>
+                    <div class="da-table-scroll" id="performance">Loading…</div>
+                </div>
+
+                <h2 class="da-section">All-time overview</h2>
+
+                <!-- Top Row: Line + Bar -->
+                <div class="analytics-grid-top">
+
+                    <!-- Chart 1: Reports Over Time -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div>
+                                <div class="chart-title" id="trendTitle">Reports Over Time (Weekly)</div>
+                            </div>
+                            <div class="toggle-group">
+                                <button class="toggle-btn active" id="weeklyBtn" onclick="setMode('weekly',this)">Weekly</button>
+                                <button class="toggle-btn" id="monthlyBtn" onclick="setMode('monthly',this)">Monthly</button>
+                            </div>
+                        </div>
+                        <div class="chart-container" style="height:220px;">
+                            <canvas id="trendChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Chart 2: Top 5 Issues -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div>
+                                <div class="chart-title">Most Frequently Reported Issues (Top 5)</div>
+                            </div>
+                        </div>
+                        <div class="chart-container" style="height:220px;">
+                            <canvas id="issuesChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Row: Donut + Bar + Donut -->
+                <div class="analytics-grid-bottom">
+
+                    <!-- Chart 3: Reports by Category -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div>
+                                <div class="chart-title">Reports by Category</div>
+                            </div>
+                        </div>
+                        <div class="doughnut-wrap">
+                            <div class="doughnut-canvas">
+                                <canvas id="categoryChart"></canvas>
+                            </div>
+                            <div class="doughnut-legend" id="categoryLegend">
+                                <div class="legend-item">
+                                    <div class="legend-dot" style="background:#1A56DB"></div>
+                                    <span class="legend-label">Infrastructure</span>
+                                    <span class="legend-value">—</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-dot" style="background:#10B981"></div>
+                                    <span class="legend-label">Environment</span>
+                                    <span class="legend-value">—</span>
+                                </div>
+                                <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--gray-200);">
+                                    <div style="font-size:22px;font-weight:700;color:var(--gray-900);">—</div>
+                                    <div style="font-size:11px;color:var(--gray-500);">Total</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chart 4: Reports by Barangay (Top 5) -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div>
+                                <div class="chart-title">Reports by Barangay (Top 5)</div>
+                            </div>
+                        </div>
+                        <div class="chart-container" style="height:200px;">
+                            <canvas id="barangayChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Chart 5: Status Distribution -->
+                    <div class="chart-card">
+                        <div class="chart-header">
+                            <div>
+                                <div class="chart-title">Status Distribution</div>
+                            </div>
+                        </div>
+                        <div class="doughnut-wrap">
+                            <div class="doughnut-canvas">
+                                <canvas id="statusChart"></canvas>
+                            </div>
+                            <div class="doughnut-legend" id="statusLegend">
+                                <div class="legend-item">
+                                    <div class="legend-dot" style="background:#F59E0B"></div>
+                                    <span class="legend-label">Pending Validation</span>
+                                    <span class="legend-value">—</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-dot" style="background:#1A56DB"></div>
+                                    <span class="legend-label">Assigned to Office</span>
+                                    <span class="legend-value">—</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-dot" style="background:#F97316"></div>
+                                    <span class="legend-label">In Progress</span>
+                                    <span class="legend-value">—</span>
+                                </div>
+                                <div class="legend-item">
+                                    <div class="legend-dot" style="background:#10B981"></div>
+                                    <span class="legend-label">Resolved</span>
+                                    <span class="legend-value">—</span>
+                                </div>
+                                <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--gray-200);">
+                                    <div style="font-size:22px;font-weight:700;color:var(--gray-900);">—</div>
+                                    <div style="font-size:11px;color:var(--gray-500);">Total</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Note -->
+                <div class="analytics-note">
+                    <span class="material-symbols-outlined">info</span>
+                    <span class="analytics-note-text"><strong>Note:</strong> All submitted reports are counted, including pending and rejected ones. The overview charts cover all dates; the trend chart covers its own period.</span>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        Chart.defaults.font.family = "'Inter', 'Roboto', sans-serif";
+        Chart.defaults.color = '#6B7280';
+
+        var TOOLTIP_OPTS = {
+            backgroundColor: '#1F2937',
+            titleColor: '#fff',
+            bodyColor: '#9CA3AF',
+            padding: 10,
+            cornerRadius: 8,
+        };
+
+        // ── Chart instances (kept so they can be destroyed + rebuilt) ─────────
+        var trendChart = null;
+        var issuesChart = null;
+        var categoryChart = null;
+        var barangayChart = null;
+        var statusChart = null;
+
+        // ── Current mode ──────────────────────────────────────────────────────
+        var currentMode = 'weekly';
+
+        // ── Aggregated data from GET /api/analytics ───────────────────────────
+        // { summary, status_distribution, by_category, top_issues,
+        //   top_barangays, weekly_trend, monthly_trend } — computed server-side
+        // over every visible report (no list-endpoint row cap).
+        var analytics = {};
+
+        function series(key) {
+            var s = analytics[key] || {};
+            return {
+                labels: Array.isArray(s.labels) ? s.labels : [],
+                data: Array.isArray(s.data) ? s.data.map(function(n) { return Number(n) || 0; }) : []
+            };
+        }
+
+        // ── Chart builders ────────────────────────────────────────────────────
+
+        function buildTrendChart(mode) {
+            var ctx = document.getElementById('trendChart').getContext('2d');
+            if (trendChart) trendChart.destroy();
+
+            // Server buckets: last 5 weeks / last 6 months.
+            var trend = series(mode === 'weekly' ? 'weekly_trend' : 'monthly_trend');
+            var labels = trend.labels.map(String);
+            var values = trend.data;
+
+            if (labels.length === 0) {
+                labels = ['No data yet'];
+                values = [0];
+            }
+
+            document.getElementById('trendTitle').textContent =
+                'Reports Over Time (' + (mode === 'weekly' ? 'Weekly, last 5 weeks' : 'Monthly, last 6 months') + ')';
+
+            trendChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Reports',
+                        data: values,
+                        borderColor: '#1A56DB',
+                        backgroundColor: 'rgba(26,86,219,0.08)',
+                        borderWidth: 2.5,
+                        pointBackgroundColor: '#1A56DB',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        fill: true,
+                        tension: 0.35,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: TOOLTIP_OPTS
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                display: false
+                            },
+                            border: {
+                                display: false
+                            }
+                        },
+                        y: {
+                            grid: {
+                                color: '#F3F4F6'
+                            },
+                            border: {
+                                display: false
+                            },
+                            beginAtZero: true,
+                            ticks: {
+                                precision: 0
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function buildIssuesChart() {
+            var ctx = document.getElementById('issuesChart').getContext('2d');
+            if (issuesChart) issuesChart.destroy();
+
+            // Server returns the top 10 concerns (sorted desc); show top 5.
+            var top = series('top_issues');
+            var labels = top.labels.slice(0, 5).map(function(l) { return String(l || 'Other'); });
+            var values = top.data.slice(0, 5);
+            var colors = values.map(function(_, i) {
+                return i === 0 ? '#1A56DB' : i === 1 ? '#1A56DB' : i < 4 ? '#93C5FD' : '#BFDBFE';
+            });
+
+            if (labels.length === 0) {
+                labels = ['No data yet'];
+                values = [0];
+                colors = ['#E5E7EB'];
+            }
+
+            issuesChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: colors,
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: TOOLTIP_OPTS
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: '#F3F4F6'
+                            },
+                            border: {
+                                display: false
+                            },
+                            ticks: {
+                                precision: 0
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            },
+                            border: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function buildCategoryChart() {
+            var ctx = document.getElementById('categoryChart').getContext('2d');
+            if (categoryChart) categoryChart.destroy();
+
+            var infra = 0,
+                env = 0;
+            var cat = series('by_category');
+            cat.labels.forEach(function(l, i) {
+                var c = String(l || '').toLowerCase();
+                var n = cat.data[i] || 0;
+                if (c.includes('infra')) infra += n;
+                else if (c.includes('environ')) env += n;
+            });
+            var total = infra + env;
+            var labels = ['Infrastructure', 'Environment'];
+            var values = [infra, env];
+            var colors = ['#1A56DB', '#10B981'];
+
+            // Update legend percentages
+            var pct = function(n) {
+                return total > 0 ? (n / total * 100).toFixed(1) + '%' : '0%';
+            };
+            var legendEl = document.getElementById('categoryLegend');
+            if (legendEl) {
+                legendEl.innerHTML =
+                    '<div class="legend-item"><div class="legend-dot" style="background:#1A56DB"></div>' +
+                    '<span class="legend-label">Infrastructure</span><span class="legend-value">' + pct(infra) + '</span></div>' +
+                    '<div class="legend-item"><div class="legend-dot" style="background:#10B981"></div>' +
+                    '<span class="legend-label">Environment</span><span class="legend-value">' + pct(env) + '</span></div>' +
+                    '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--gray-200);">' +
+                    '<div style="font-size:22px;font-weight:700;color:var(--gray-900)">' + total + '</div>' +
+                    '<div style="font-size:11px;color:var(--gray-500)">Total</div></div>';
+            }
+
+            if (total === 0) {
+                labels = ['No data'];
+                values = [1];
+                colors = ['#E5E7EB'];
+            }
+
+            categoryChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: colors,
+                        borderColor: '#fff',
+                        borderWidth: 3,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: TOOLTIP_OPTS
+                    }
+                }
+            });
+        }
+
+        function buildBarangayChart() {
+            var ctx = document.getElementById('barangayChart').getContext('2d');
+            if (barangayChart) barangayChart.destroy();
+
+            // Server returns the top 10 barangays (sorted desc); show top 5.
+            var top = series('top_barangays');
+            var labels = top.labels.slice(0, 5).map(function(l) { return String(l || 'Unknown'); });
+            var values = top.data.slice(0, 5);
+
+            if (labels.length === 0) {
+                labels = ['No data yet'];
+                values = [0];
+            }
+
+            barangayChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: '#1A56DB',
+                        borderRadius: 6,
+                        borderSkipped: false
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: TOOLTIP_OPTS
+                    },
+                    scales: {
+                        x: {
+                            grid: {
+                                color: '#F3F4F6'
+                            },
+                            border: {
+                                display: false
+                            },
+                            ticks: {
+                                precision: 0
+                            }
+                        },
+                        y: {
+                            grid: {
+                                display: false
+                            },
+                            border: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function buildStatusChart() {
+            var ctx = document.getElementById('statusChart').getContext('2d');
+            if (statusChart) statusChart.destroy();
+
+            var counts = {
+                'Submitted': 0,
+                'Pending Validation': 0,
+                'Approved': 0,
+                'Assigned to Office': 0,
+                'In Progress': 0,
+                'Resolved': 0,
+                'Rejected': 0
+            };
+            var dist = series('status_distribution');
+            var distTotal = 0;
+            dist.labels.forEach(function(s, i) {
+                var n = dist.data[i] || 0;
+                distTotal += n;
+                if (counts[s] !== undefined) counts[s] += n;
+            });
+            var total = (analytics.summary && Number(analytics.summary.total_reports)) || distTotal;
+
+            var labels = Object.keys(counts);
+            var values = Object.values(counts);
+            var colors = labels.map(function(l) { return Utils.STATUS_COLORS[l]; });
+
+            var pct = function(n) {
+                return total > 0 ? (n / total * 100).toFixed(1) + '%' : '0%';
+            };
+            var legendEl = document.getElementById('statusLegend');
+            if (legendEl) {
+                legendEl.innerHTML = labels.map(function(l) {
+                        return '<div class="legend-item">' +
+                            '<div class="legend-dot" style="background:' + Utils.STATUS_COLORS[l] + '"></div>' +
+                            '<span class="legend-label">' + l + '</span>' +
+                            '<span class="legend-value">' + pct(counts[l]) + '</span>' +
+                            '</div>';
+                    }).join('') +
+                    '<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--gray-200);">' +
+                    '<div style="font-size:22px;font-weight:700;color:var(--gray-900)">' + total + '</div>' +
+                    '<div style="font-size:11px;color:var(--gray-500)">Total</div></div>';
+            }
+
+            if (total === 0) {
+                labels = ['No data'];
+                values = [1];
+                colors = ['#E5E7EB'];
+            }
+
+            statusChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: colors,
+                        borderColor: '#fff',
+                        borderWidth: 3,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '70%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: TOOLTIP_OPTS
+                    }
+                }
+            });
+        }
+
+        function buildAllCharts() {
+            buildTrendChart(currentMode);
+            buildIssuesChart();
+            buildCategoryChart();
+            buildBarangayChart();
+            buildStatusChart();
+        }
+
+        // ── Toggle weekly / monthly ───────────────────────────────
+        function setMode(mode, btn) {
+            btn.parentNode.querySelectorAll('.toggle-btn').forEach(function(b) {
+                b.classList.remove('active');
+            });
+            btn.classList.add('active');
+            currentMode = mode;
+            buildTrendChart(mode);
+        }
+
+        // ── Load aggregated analytics from the API then build charts ──
+        async function loadAnalytics() {
+            try {
+                // One aggregated response (server-side GROUP BY over every
+                // visible report) instead of downloading the report list.
+                var json = await Api.get('/api/analytics');
+                if (!json || !json.success) throw new Error((json && json.message) || 'API error');
+                analytics = json.data || {};
+                buildAllCharts();
+            } catch (e) {
+                console.error('Analytics load failed:', e);
+                Utils.showToast('Could not load analytics: ' + (e && e.message ? e.message : 'server error'), 'error');
+                // Build empty charts so the page still renders cleanly
+                analytics = {};
+                buildAllCharts();
+            }
+        }
+
+        loadAnalytics();
+
+        // ══ Daily dashboard (GET /api/analytics/daily) ═══════════════════════
+        var daily = null;
+        var perDayChart = null;
+        var frequentChart = null;
+        var dailyRequest = 0;
+
+        // One series per chart, so one colour; each theme has its own step.
+        function seriesColor() {
+            return CwChartTheme.isDark() ? '#4C82EE' : '#1A56DB';
+        }
+
+        // 'YYYY-MM-DD' is a calendar day, not a moment: build it from its parts
+        // so the browser's own timezone can never shift it.
+        function dayLabel(iso, opts) {
+            var p = iso.split('-').map(Number);
+            return new Date(p[0], p[1] - 1, p[2]).toLocaleDateString('en-PH', opts || { month: 'short', day: 'numeric' });
+        }
+        var LONG_DAY = { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' };
+
+        function plural(n, word) {
+            return Number(n).toLocaleString() + ' ' + word + (Number(n) === 1 ? '' : 's');
+        }
+
+        function names(list) {
+            return list.map(function(c) { return c.concern; }).join(', ');
+        }
+
+        function renderTiles() {
+            var t = daily.totals;
+            var diff = t.reports_today - t.reports_yesterday;
+            var tiles = [
+                ['Total reports', t.reports.toLocaleString(), plural(t.reports_in_range, 'report') + ' in the selected dates'],
+                ['Total users', t.users.toLocaleString(), plural(t.citizens, 'citizen') + ' (' + t.active_citizens + ' active), ' + t.staff + ' staff'],
+                ['Reports today', t.reports_today.toLocaleString(), diff === 0 ? 'Same as yesterday' :
+                    Math.abs(diff) + (diff > 0 ? ' more' : ' fewer') + ' than yesterday (' + t.reports_yesterday + ')'],
+                ['Average per day', t.average_per_day.toLocaleString(), 'Over ' + plural(daily.range.days, 'day')],
+                ['Busiest day', daily.busiest_day ? dayLabel(daily.busiest_day.date) : '—',
+                    daily.busiest_day ? plural(daily.busiest_day.total, 'report') : 'No reports in these dates'],
+                ['Most frequent report', names(daily.most_frequent) || '—',
+                    daily.most_frequent.length ? plural(daily.most_frequent[0].count, 'report') + (daily.most_frequent.length > 1 ? ' each' : '') : 'No reports in these dates'],
+            ];
+            document.getElementById('dailyTiles').innerHTML = tiles.map(function(x, i) {
+                return '<div class="da-tile"><div class="da-tile-label">' + x[0] + '</div>' +
+                    '<div class="da-tile-value' + (i === 5 ? ' text' : '') + '">' + Utils.esc(x[1]) + '</div>' +
+                    '<div class="da-tile-sub">' + Utils.esc(x[2]) + '</div></div>';
+            }).join('');
+        }
+
+        function renderPerDayChart() {
+            if (perDayChart) perDayChart.destroy();
+            document.getElementById('perDaySubtitle').textContent =
+                dayLabel(daily.range.from, LONG_DAY) + ' – ' + dayLabel(daily.range.to, LONG_DAY);
+            perDayChart = new Chart(document.getElementById('perDayChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: daily.days.map(function(d) { return dayLabel(d.date); }),
+                    datasets: [{
+                        label: 'Reports',
+                        data: daily.days.map(function(d) { return d.total; }),
+                        backgroundColor: seriesColor,
+                        borderRadius: { topLeft: 4, topRight: 4 },
+                        maxBarThickness: 24,
+                        barPercentage: 0.8,
+                        categoryPercentage: 0.9
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    // Hover anywhere in the day's column, not only on its bar.
+                    interaction: { mode: 'index', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: Object.assign({}, TOOLTIP_OPTS, {
+                            displayColors: false,
+                            callbacks: {
+                                title: function(items) { return dayLabel(daily.days[items[0].dataIndex].date, LONG_DAY); },
+                                label: function(item) { return plural(item.raw, 'report'); },
+                                afterBody: function(items) {
+                                    var b = daily.days[items[0].dataIndex].breakdown;
+                                    var lines = b.slice(0, 4).map(function(c) { return c.count + ' × ' + c.concern; });
+                                    if (b.length > 4) lines.push('+ ' + (b.length - 4) + ' more');
+                                    return lines;
+                                }
+                            }
+                        })
+                    },
+                    scales: {
+                        x: { grid: { display: false }, border: { display: false }, ticks: { autoSkip: true, maxRotation: 0, autoSkipPadding: 12 } },
+                        y: { grid: { color: '#F3F4F6' }, border: { display: false }, beginAtZero: true, suggestedMax: 4, ticks: { precision: 0 } }
+                    }
+                }
+            });
+        }
+
+        function renderFrequentChart() {
+            if (frequentChart) frequentChart.destroy();
+            var top = daily.top_concerns.slice(0, 8);
+            var total = daily.totals.reports_in_range;
+            frequentChart = new Chart(document.getElementById('frequentChart').getContext('2d'), {
+                type: 'bar',
+                data: {
+                    labels: top.length ? top.map(function(c) { return c.concern; }) : ['No reports'],
+                    datasets: [{
+                        label: 'Reports',
+                        data: top.length ? top.map(function(c) { return c.count; }) : [0],
+                        backgroundColor: seriesColor,
+                        borderRadius: { topRight: 4, bottomRight: 4 },
+                        maxBarThickness: 18
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'nearest', axis: 'y', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: Object.assign({}, TOOLTIP_OPTS, {
+                            displayColors: false,
+                            callbacks: {
+                                label: function(item) {
+                                    return plural(item.raw, 'report') + (total ? ' (' + Math.round(item.raw / total * 100) + '%)' : '');
+                                }
+                            }
+                        })
+                    },
+                    scales: {
+                        x: { grid: { color: '#F3F4F6' }, border: { display: false }, beginAtZero: true, ticks: { precision: 0 } },
+                        y: {
+                            grid: { display: false },
+                            border: { display: false },
+                            ticks: {
+                                autoSkip: false,
+                                callback: function(v) {
+                                    var l = String(this.getLabelForValue(v));
+                                    return l.length > 24 ? l.slice(0, 23) + '…' : l;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderRows() {
+            var hideEmpty = document.getElementById('hideEmpty').checked;
+            var rows = daily.days.slice().reverse().filter(function(d) { return !hideEmpty || d.total > 0; });
+            document.getElementById('dailyRows').innerHTML = rows.map(function(d) {
+                var lead = d.most_frequent;
+                var rest = d.breakdown.slice(lead.length);
+                var top = lead.map(function(c) { return '<strong>' + Utils.esc(c.concern) + '</strong>'; }).join(', ');
+                return '<tr' + (d.total ? '' : ' class="empty"') + '><th scope="row">' + Utils.esc(dayLabel(d.date, LONG_DAY)) + '</th>' +
+                    '<td class="num">' + d.total + '</td>' +
+                    '<td>' + (lead.length ? top + ' <span class="da-count">' + lead[0].count + (lead.length > 1 ? ' each' : ' of ' + d.total) + '</span>' : 'No reports') + '</td>' +
+                    '<td class="da-rest">' + (rest.map(function(c) { return Utils.esc(c.concern) + ' (' + c.count + ')'; }).join(', ') || '—') + '</td>' +
+                    '<td class="num">' + d.new_citizens + '</td></tr>';
+            }).join('') || '<tr class="empty"><td colspan="5">No reports in these dates.</td></tr>';
+        }
+
+        async function loadDaily(params) {
+            var mine = ++dailyRequest; // ignore replies that a newer click has overtaken
+            var area = [document.getElementById('dailyTiles'), document.getElementById('dailyRows')];
+            area.forEach(function(el) { el.style.opacity = '0.5'; });
+            try {
+                var json = await Api.get('/api/analytics/daily', params);
+                if (mine !== dailyRequest || json === null) return false; // null: session expired, redirecting
+                if (!json.success) throw new Error(json.message || 'Server error');
+                daily = json.data;
+                document.getElementById('rangeFrom').value = daily.range.from;
+                document.getElementById('rangeTo').value = daily.range.to;
+                renderTiles();
+                renderPerDayChart();
+                renderFrequentChart();
+                renderRows();
+                return true;
+            } catch (e) {
+                if (mine !== dailyRequest) return false;
+                console.error('Daily analytics load failed:', e);
+                Utils.showToast('Could not load the daily dashboard: ' + (e && e.message ? e.message : 'server error'), 'error', 5000);
+                if (!daily) document.getElementById('dailyRows').innerHTML = '<tr class="empty"><td colspan="5">Could not load the daily reports.</td></tr>';
+                return false;
+            } finally {
+                if (mine === dailyRequest) area.forEach(function(el) { el.style.opacity = ''; });
+            }
+        }
+
+        var presetBtns = document.querySelectorAll('#rangeForm [data-days]');
+
+        function markPreset(btn) {
+            presetBtns.forEach(function(b) {
+                b.classList.toggle('active', b === btn);
+                b.setAttribute('aria-pressed', String(b === btn));
+            });
+        }
+        presetBtns.forEach(function(btn) {
+            btn.addEventListener('click', async function() {
+                if (await loadDaily({ days: btn.dataset.days })) markPreset(btn);
+            });
+        });
+        document.getElementById('rangeForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            var ok = await loadDaily({
+                from: document.getElementById('rangeFrom').value,
+                to: document.getElementById('rangeTo').value
+            });
+            if (ok) markPreset(null);
+        });
+        document.getElementById('hideEmpty').addEventListener('change', function() {
+            if (daily) renderRows();
+        });
+
+        loadDaily({ days: 30 });
+        Utils.loadPerformance();
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+  (function(){
+    var role = localStorage.getItem('cw_role');
+    if (!role) { window.location.replace('../../index.html'); }
+    else if (role !== 'cenro') {
+      window.location.replace(role === 'super_admin' ? '../../dashboard.html' : '../ceo/dashboard.html');
+    }
+  })();
+</script>
+<head>
+  <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+  <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Resolved Reports — CENRO</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/sidebar.css" />
+  <link rel="stylesheet" href="/css/navbar.css" />
+  <link rel="stylesheet" href="/css/cards.css" />
+  <link rel="stylesheet" href="/css/buttons.css" />
+  <link rel="stylesheet" href="/css/tables.css" />
+  <link rel="stylesheet" href="/css/badges.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <style>
+    .table-photo { width:48px; height:38px; border-radius:var(--radius-sm); object-fit:cover; background:var(--gray-100); flex-shrink:0; }
+    .resolved-badge { display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:var(--radius-full);font-size:11px;font-weight:600;background:#ECFDF5;color:var(--acc-green); }
+  </style>
+</head>
+<body data-page="resolved">
+<div class="app-wrapper">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-area" id="mainArea">
+    <nav class="navbar" id="navbar"></nav>
+    <main class="page-content">
+
+      <div class="page-header">
+        <div>
+          <h1 class="page-title">Resolved Reports</h1>
+          <p class="page-subtitle">Environmental reports that have been completed by CENRO.</p>
+        </div>
+      </div>
+
+      <!-- Summary cards -->
+      <div class="office-sum-grid" style="display:grid;gap:16px;margin-bottom:22px;">
+        <div class="card card-padded" style="display:flex;align-items:center;gap:16px;">
+          <div style="width:48px;height:48px;border-radius:var(--radius-full);background:#ECFDF5;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <span class="material-symbols-outlined" style="font-size:24px;color:var(--acc-green);">task_alt</span>
+          </div>
+          <div>
+            <div style="font-size:26px;font-weight:700;color:var(--gray-900);" id="sumWeek">0</div>
+            <div style="font-size:13px;font-weight:600;color:var(--gray-600);">Resolved This Week</div>
+          </div>
+        </div>
+        <div class="card card-padded" style="display:flex;align-items:center;gap:16px;">
+          <div style="width:48px;height:48px;border-radius:var(--radius-full);background:#ECFDF5;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <span class="material-symbols-outlined" style="font-size:24px;color:#059669;">eco</span>
+          </div>
+          <div>
+            <div style="font-size:26px;font-weight:700;color:var(--gray-900);" id="sumTotal">0</div>
+            <div style="font-size:13px;font-weight:600;color:var(--gray-600);">Total Resolved</div>
+          </div>
+        </div>
+        <div class="card card-padded" style="display:flex;align-items:center;gap:16px;">
+          <div style="width:48px;height:48px;border-radius:var(--radius-full);background:#FFFBEB;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+            <span class="material-symbols-outlined" style="font-size:24px;color:var(--acc-amber);">avg_time</span>
+          </div>
+          <div>
+            <div style="font-size:26px;font-weight:700;color:var(--gray-900);" id="sumAvg">—</div>
+            <div style="font-size:13px;font-weight:600;color:var(--gray-600);">Avg. Days to Resolve</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="table-toolbar">
+        <div class="search-input-wrap">
+          <span class="material-symbols-outlined">search</span>
+          <input type="text" class="search-input" id="searchInput" placeholder="Search resolved reports..." aria-label="Search resolved reports"/>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="table-container" style="border:none;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>PHOTO</th>
+                <th>REFERENCE NO.</th>
+                <th>ISSUE</th>
+                <th>LOCATION</th>
+                <th>DATE ASSIGNED</th>
+                <th>DATE RESOLVED</th>
+                <th>STATUS</th>
+                <th>ACTIONS</th>
+              </tr>
+            </thead>
+            <tbody id="resolvedBody"></tbody>
+          </table>
+        </div>
+        <div class="table-footer">
+          <span class="table-showing" id="showingLabel">Showing results</span>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/js/utils.js"></script>
+<script src="/js/app.js"></script>
+<script>
+let resolvedData = [];
+let filtered = [];
+let loading = true;
+let loadError = null; // set when the API could not be reached
+
+function toDate(v) {
+  if (!v) return null;
+  var d = new Date(v);
+  return isNaN(d) ? null : d;
+}
+
+function computeStats() {
+  var total = resolvedData.length;
+  var now = Date.now();
+  var week = 0, sum = 0, n = 0;
+  resolvedData.forEach(function(r) {
+    var res = toDate(r.resolvedAt || r.dateResolved);
+    var sub = toDate(r.submittedAt || r.dateAssigned);
+    if (res && (now - res.getTime()) <= 7 * 24 * 3600 * 1000) week++;
+    if (res && sub) { sum += (res - sub) / 86400000; n++; }
+  });
+  document.getElementById('sumWeek').textContent = week;
+  document.getElementById('sumTotal').textContent = total;
+  document.getElementById('sumAvg').textContent = n ? (sum / n).toFixed(1) : '—';
+}
+
+function render() {
+  const tbody = document.getElementById('resolvedBody');
+  if (loading) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:40px;color:var(--gray-500);">Loading reports…</td></tr>`;
+    document.getElementById('showingLabel').textContent = 'Loading…';
+    return;
+  }
+  if (loadError) {
+    tbody.innerHTML = Utils.officeLoadErrorRow(8, loadError);
+    document.getElementById('showingLabel').textContent = 'No results';
+    computeStats();
+    return;
+  }
+  function fullLoc(r) {
+    if (r.fullAddress) return r.fullAddress;
+    var parts = [r.street, r.purok, r.barangay, r.city || 'Digos City'].filter(Boolean);
+    return parts.length ? parts.join(', ') : (r.barangay || '—');
+  }
+  tbody.innerHTML = filtered.length ? filtered.map(r => `
+    <tr>
+      <td><img class="table-photo" src="${Utils.photoSrc(r.imageUrl)}" onerror="this.style.background='var(--gray-200)';this.removeAttribute('src')" alt="${Utils.esc(r.issue)}" /></td>
+      <td><span class="ref-id">${Utils.esc(r.ref)}</span></td>
+      <td style="font-size:13px;font-weight:600;color:var(--gray-800);">${Utils.esc(r.issue)}</td>
+      <td style="font-size:13px;color:var(--gray-600);">${Utils.esc(fullLoc(r))}</td>
+      <td style="font-size:12px;color:var(--gray-500);">${Utils.esc(r.dateAssigned || '—')}</td>
+      <td style="font-size:12px;color:var(--gray-500);">${Utils.esc(r.dateResolved || '—')}</td>
+      <td><span class="resolved-badge"><span class="material-symbols-outlined" style="font-size:13px;">check_circle</span>Resolved</span></td>
+      <td><button class="btn-view" onclick="location.href=${Utils.jsArg('report-details.html?ref=' + encodeURIComponent(r.ref))}"><span class="material-symbols-outlined">visibility</span> View</button></td>
+    </tr>
+  `).join('') : `<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--gray-500);">No resolved reports found.</td></tr>`;
+  document.getElementById('showingLabel').textContent = `Showing ${filtered.length} of ${resolvedData.length} reports`;
+  computeStats();
+}
+
+const doFilter = Utils.debounce(() => {
+  const q = document.getElementById('searchInput').value.toLowerCase();
+  filtered = resolvedData.filter(r =>
+    (!q || (r.issue || '').toLowerCase().includes(q) || (r.ref || '').toLowerCase().includes(q) || (r.barangay || '').toLowerCase().includes(q))
+  );
+  render();
+}, 250);
+
+document.getElementById('searchInput').addEventListener('input', doFilter);
+render();
+
+// Load the office's resolved reports — no sample fallback.
+(async function load() {
+  const res = await Utils.fetchOfficeReports();
+  resolvedData = res.reports.filter(r => r.status === 'Resolved');
+  loadError = res.live ? null : (res.error || 'Server unavailable.');
+  if (!res.live) Utils.showToast('Could not load reports: ' + loadError, 'error');
+  loading = false;
+  doFilter();
+})();
+</script>
+</body>
+</html>

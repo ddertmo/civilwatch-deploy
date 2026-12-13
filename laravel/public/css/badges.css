@@ -1,0 +1,226 @@
+/* Status Badges */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.badge .material-symbols-outlined { font-size: 13px; }
+
+.badge-pending {
+  background: var(--status-pending-bg);
+  color: #B45309;
+  border-color: var(--status-pending-border);
+}
+
+.badge-validation {
+  background: var(--status-pending-bg);
+  color: #B45309;
+  border-color: var(--status-pending-border);
+}
+
+.badge-approved {
+  background: #E0F7F6;
+  color: #0B6665; /* 6:1 on the pale badge */
+  border-color: #99F6E4;
+}
+
+.badge-assigned {
+  background: var(--status-assigned-bg);
+  color: var(--primary);
+  border-color: var(--status-assigned-border);
+}
+
+.badge-inprogress {
+  background: var(--status-inprogress-bg);
+  color: #1A56DB;
+  border-color: var(--status-inprogress-border);
+}
+
+.badge-resolved {
+  background: var(--status-resolved-bg);
+  color: #065F46;
+  border-color: var(--status-resolved-border);
+}
+
+.badge-submitted {
+  background: var(--gray-100);
+  color: var(--gray-600);
+  border-color: var(--gray-200);
+}
+
+.badge-rejected {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-color: #FECACA;
+}
+
+/* Category badges */
+.badge-infra {
+  background: var(--infra-bg);
+  color: var(--infra-color);
+  border-color: var(--status-assigned-border);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.badge-env {
+  background: var(--env-bg);
+  color: #047857; /* emerald-700: 5:1 on the pale badge (dark mode: global.css) */
+  border-color: #A7F3D0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.badge-infra .material-symbols-outlined,
+.badge-env .material-symbols-outlined { font-size: 13px; }
+
+/* Priority Badges */
+.badge-low {
+  background: var(--status-resolved-bg);
+  color: #065F46;
+  border-color: var(--status-resolved-border);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.badge-medium {
+  background: var(--status-pending-bg);
+  color: #B45309;
+  border-color: var(--status-pending-border);
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.badge-high {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-color: #FECACA;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+/* Reference ID */
+.ref-id {
+  font-family: 'Roboto Mono', monospace;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  color: var(--primary);
+  background: var(--primary-light);
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap; /* CW-2026-00228 stays on one line in every table */
+}
+
+/* Tab filters */
+.tab-bar {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--gray-200);
+  margin-bottom: 16px;
+}
+/* Change 156: Monitoring has 8 tabs; the last one stuck out past the right
+   edge at laptop width (1280 px). Tighter tabs below 1400 px, and they wrap
+   to a second line instead of running off the screen. */
+.tab-bar { flex-wrap: wrap; }
+@media (max-width: 1400px) { .tab-bar .tab-btn { padding-left: 12px; padding-right: 12px; } }
+
+.tab-btn {
+  padding: 10px 16px;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--gray-500);
+  background: none;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  white-space: nowrap;
+}
+
+.tab-btn:hover { color: var(--gray-800); }
+
+.tab-btn.active {
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  font-weight: 600;
+}
+
+/* Filter chips for GIS */
+.filter-chips {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 14px;
+  border-radius: var(--radius-full);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+  border: 1.5px solid var(--gray-200);
+  background: var(--white);
+  color: var(--gray-600);
+}
+
+.chip:hover { border-color: var(--gray-300); }
+
+.chip.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-accent);
+}
+
+.chip .material-symbols-outlined { font-size: 14px; }
+.chip-dot { width: 7px; height: 7px; border-radius: 50%; }
+
+/* Overdue / possible duplicate */
+.badge-overdue { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+.badge-duplicate {
+    background: #EF4444;
+    color: #fff;
+    border: none;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.18);
+}
+.badge-overdue, .badge-duplicate { margin-top: 4px; white-space: nowrap; }
+[data-theme="dark"] .badge-overdue { background: rgba(239, 68, 68, 0.15); color: #FCA5A5; border-color: rgba(239, 68, 68, 0.35); }
+[data-theme="dark"] .badge-duplicate {
+    background: #DC2626;
+    color: #fff;
+    border: none;
+}

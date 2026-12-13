@@ -1,0 +1,89 @@
+@media (max-width: 1280px) {
+  .grid-5 { grid-template-columns: repeat(3, 1fr); }
+  .analytics-bottom-row { grid-template-columns: 1fr 1fr; }
+  .gis-layout { grid-template-columns: 1fr; }
+  .map-detail-panel { position: static; }
+}
+
+@media (max-width: 1024px) {
+  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .two-col-layout { grid-template-columns: 1fr; }
+  .analytics-top-row { grid-template-columns: 1fr; }
+  .analytics-bottom-row { grid-template-columns: 1fr; }
+  /* Grid items may not grow past the screen because of wide content (maps, tables). */
+  .gis-layout > *, .two-col-layout > *, .grid-2 > *, .grid-3 > * { min-width: 0; }
+  .page-content .office-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Office Resolved summary cards (three in a row on wide screens). */
+.office-sum-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* Tablets: the menu shrinks to an icon bar. */
+@media (min-width: 769px) and (max-width: 1024px) {
+  :root { --sidebar-width: 64px; }
+  .sidebar-logo-text,
+  .nav-item-label,
+  .nav-label,
+  .nav-badge,
+  .sidebar-user-info,
+  .sidebar-user-status { display: none; }
+  .nav-item { justify-content: center; padding: 10px; }
+  .sidebar-user { justify-content: center; padding: 10px; }
+}
+
+/* Phones (change 145): the menu is a drawer with full labels, opened with the
+   menu button and closed by tapping outside it, Esc or the button again
+   (js/app.js toggleSidebar). The page uses the whole width. */
+@media (max-width: 768px) {
+  :root { --content-padding: 16px; --sidebar-width: 272px; }
+  .sidebar, .sidebar.collapsed {
+    width: min(272px, 85vw);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform 0.25s ease, visibility 0s linear 0.25s;
+  }
+  .sidebar.mobile-open {
+    transform: none;
+    visibility: visible;
+    box-shadow: 0 0 40px rgba(0, 0, 0, 0.35);
+    transition: transform 0.25s ease;
+  }
+  .main-area, .main-area.sidebar-collapsed { margin-left: 0; }
+  .navbar, .navbar.sidebar-collapsed { left: 0; }
+  .sidebar-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); z-index: 499; }
+  html.menu-open { overflow: hidden; }
+
+  .grid-4, .grid-5 { grid-template-columns: 1fr 1fr; }
+  .grid-3, .grid-2 { grid-template-columns: 1fr; }
+  .table-toolbar { flex-direction: column; align-items: stretch; }
+  .search-input-wrap { max-width: 100%; }
+  .navbar-search { max-width: 200px; }
+
+  /* Rows of number cards and buttons that were wider than a phone. */
+  .page-content .quick-actions-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .page-content .ao-stats,
+  .page-content .resolved-stat-strip,
+  .page-content .users-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .page-content .office-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .office-sum-grid { grid-template-columns: minmax(0, 1fr); }
+  .page-content .ao-stats > *,
+  .page-content .resolved-stat-strip > *,
+  .page-content .users-stats > *,
+  .page-content .office-stats > *,
+  .office-sum-grid > *,
+  .page-content .quick-actions-grid > * { min-width: 0; }
+}
+
+@media (max-width: 480px) {
+  .grid-4, .grid-3, .grid-2, .grid-5 { grid-template-columns: 1fr; }
+  /* Change 163: number cards one per row on phones (like the dashboard). Two
+     per row left ~150 px each on a 360 px phone: "Infrastructure" stuck out
+     of its card, "Administrators" was cut off, labels wrapped into 3 lines. */
+  .page-content .ao-stats,
+  .page-content .resolved-stat-strip,
+  .page-content .users-stats { grid-template-columns: minmax(0, 1fr); }
+  .navbar-search { display: none; }
+  .navbar-profile-info { display: none; }
+  .page-content .office-stats { grid-template-columns: minmax(0, 1fr); }
+  .priority-selector { flex-direction: column; }
+}

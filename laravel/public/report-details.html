@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var role = localStorage.getItem('cw_role');
+        if (!role) {
+            window.location.replace('index.html');
+        } else if (role !== 'super_admin') {
+            window.location.replace(role === 'ceo' ? 'offices/ceo/dashboard.html' : 'offices/cenro/dashboard.html');
+        }
+    })();
+</script>
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Report Details — CIVILWATCH Admin</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/cards.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/forms.css" />
+    <link rel="stylesheet" href="/css/badges.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+    <style>
+        .rd-page { background:#F5F8FC; min-height:100%; }
+        .rd-header { margin-bottom:14px; }
+        .rd-back {
+            display:inline-flex; align-items:center; gap:6px;
+            color:var(--primary); font-size:14px; font-weight:500; text-decoration:none;
+            margin-bottom:12px;
+        }
+        .rd-back .material-symbols-outlined { font-size:18px; }
+        .rd-title { font-size:24px; font-weight:800; color:#0F2D62; line-height:1.2; margin-bottom:8px; }
+        .rd-badges { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:8px; }
+        .rd-badge {
+            display:inline-flex; align-items:center; gap:4px;
+            border-radius:9999px; padding:5px 10px; font-size:12px; font-weight:700;
+        }
+        .rd-badge--blue { background:#EFF6FF; color:#2563EB; border:1px solid #BFDBFE; }
+        .rd-badge--gray { background:var(--gray-100); color:var(--gray-700); border:1px solid var(--gray-200); }
+        .rd-meta { display:flex; flex-wrap:wrap; gap:14px; color:#64748B; font-size:12px; }
+        .rd-meta span { display:inline-flex; align-items:center; gap:4px; }
+        .rd-meta .material-symbols-outlined { font-size:16px; }
+
+        .rd-shell { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:14px; align-items:start; }
+        .rd-left, .rd-right { display:flex; flex-direction:column; gap:12px; min-width:0; }
+        .rd-card { background:#FFFFFF; border:1px solid #DCE6F2; border-radius:12px; padding:16px; box-shadow:0 1px 3px rgba(15,45,98,0.06),0 1px 2px rgba(15,45,98,0.04); min-width:0; }
+        .rd-card h2 { font-size:14px; font-weight:700; color:#111827; margin-bottom:12px; padding-bottom:8px; border-bottom:1px solid var(--gray-200); }
+        .rd-card p { font-size:12px; color:#64748B; margin-bottom:12px; }
+
+        /* Summary */
+        .rd-summary { display:flex; flex-wrap:wrap; gap:10px; }
+        .rd-summary-item { flex:1 1 auto; display:flex; align-items:center; gap:8px; padding:8px; border-left:1px solid var(--gray-200); min-width:0; }
+        .rd-summary-item:first-child { border-left:none; }
+        .rd-summary-icon { width:34px; height:34px; border-radius:50%; background:#EFF6FF; color:#2563EB; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .rd-summary-icon .material-symbols-outlined { font-size:18px; }
+        .rd-summary-label { font-size:11px; color:#64748B; text-transform:uppercase; letter-spacing:.4px; font-weight:600; }
+        .rd-summary-value { font-size:13px; font-weight:700; color:#111827; margin-top:2px; overflow-wrap:anywhere; }
+
+        /* Photo/map */
+        /* ── Photo gallery ── */
+        .rd-gallery { display:flex; flex-direction:column; gap:8px; }
+        .rd-gallery-main { width:100%; background:#0f172a; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; min-height:420px; max-height:420px; position:relative; }
+        .rd-gallery-main img { max-width:100%; max-height:420px; object-fit:contain; display:block; }
+        .rd-gallery-thumbs { display:flex; gap:8px; }
+        .rd-gallery-thumb { width:80px; height:60px; border-radius:6px; overflow:hidden; cursor:pointer; border:2px solid transparent; flex-shrink:0; background:#0f172a; }
+        .rd-gallery-thumb.active { border-color:var(--primary); }
+        .rd-gallery-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+        .rd-photo-hint { position:absolute; right:8px; bottom:8px; display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; background:rgba(15,23,42,.78); color:#fff; font-size:12px; font-weight:600; pointer-events:none; }
+        .rd-photo-hint .material-symbols-outlined { font-size:16px; }
+        .rd-image-placeholder { height:160px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; color:var(--gray-500); }
+        .rd-image-placeholder .material-symbols-outlined { font-size:34px; }
+        /* Leaflet popup always light */
+        .leaflet-popup-content-wrapper { background:#ffffff !important; color:#111827 !important; }
+        .leaflet-popup-tip { background:#ffffff !important; }
+        .rd-map-popup { font-family:var(--font-family); }
+        .rd-map-popup-title { font-size:14px; font-weight:700; color:#111; margin-bottom:4px; }
+        .rd-map-popup-addr { font-size:12px; color:#64748B; margin-bottom:6px; line-height:1.4; }
+        .rd-map-popup-imgs { display:flex; gap:6px; margin-bottom:8px; }
+        .rd-map-popup-imgs img { width:60px; height:46px; object-fit:cover; border-radius:4px; }
+        .rd-map-popup-link { display:block; background:#2563EB; color:#fff !important; text-align:center; padding:7px 12px; border-radius:6px; font-size:12px; font-weight:600; text-decoration:none; }
+        .rd-map { width:100%; height:380px; min-width:0; position:relative; overflow:hidden; border-radius:8px; margin-top:8px; }
+        .rd-map .leaflet-container { width:100%; height:100%; border-radius:8px; }
+        .rd-map-note { font-size:12px; color:#64748B; margin-bottom:4px; display:flex; align-items:center; gap:4px; }
+
+        /* Description */
+        .rd-desc { background:var(--gray-50); border:1px solid var(--gray-200); border-radius:8px; padding:14px; font-size:14px; line-height:1.7; color:var(--gray-700); overflow-wrap:anywhere; }
+
+        /* Timeline */
+        .rd-timeline { display:flex; flex-direction:column; gap:0; }
+        .rd-timeline-step { display:flex; gap:12px; }
+        .rd-dot-wrap { display:flex; flex-direction:column; align-items:center; flex-shrink:0; }
+        .rd-dot { width:14px; height:14px; border-radius:50%; border:2px solid var(--gray-300); background:#FFFFFF; }
+        .rd-dot.done { background:var(--primary); border-color:var(--primary); }
+        .rd-dot.current { border-color:var(--primary); box-shadow:0 0 0 3px rgba(26,86,219,0.15); }
+        .rd-dot.future { opacity:.45; }
+        .rd-connector { width:2px; flex:1; min-height:24px; background:var(--gray-200); }
+        .rd-connector.done { background:var(--primary); }
+        .rd-step-content { padding-bottom:16px; }
+        .rd-step-title { font-size:13px; font-weight:600; color:var(--gray-700); }
+        .rd-step-title.current { color:var(--primary); }
+        .rd-step-title.done { color:var(--gray-800); }
+        .rd-step-date { font-size:11px; color:var(--gray-500); margin-top:2px; }
+        .rd-step-note { font-size:11px; color:var(--gray-500); margin-top:2px; }
+
+        /* Status options */
+        .rd-status-options { display:flex; flex-direction:column; gap:10px; }
+
+        /* ── Review Actions ── */
+        .review-btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:4px; }
+        .btn-approve { background:#2563EB; color:#fff; border:none; border-radius:9999px; padding:10px 20px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:6px; cursor:pointer; transition:.15s; }
+        .btn-approve:hover { background:#1D4ED8; }
+        .btn-reject { background:#fff; color:#EF4444; border:1.5px solid #EF4444; border-radius:9999px; padding:10px 20px; font-size:14px; font-weight:600; display:inline-flex; align-items:center; gap:6px; cursor:pointer; transition:.15s; }
+        .btn-reject:hover { background:#FEF2F2; }
+
+        /* ── Possible Duplicates card ── */
+        .dup-desc { font-size:13px; color:var(--gray-600); margin-bottom:12px; line-height:1.5; }
+        .dup-list { display:flex; flex-direction:column; gap:10px; margin-bottom:14px; }
+        .dup-row { display:flex; align-items:center; gap:10px; padding:10px 12px; border:1px solid var(--gray-200); border-radius:10px; background:var(--gray-50); flex-wrap:wrap; }
+        .dup-ref-col { display:flex; flex-direction:column; gap:4px; min-width:120px; }
+        .dup-ref-id { font-size:12px; font-weight:700; color:var(--primary); }
+        .dup-nearby-badge { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-weight:600; border-radius:999px; padding:2px 8px; white-space:nowrap; }
+        .dup-nearby-badge.is-dup  { color:#fff; background:#EF4444; border:none; }
+        .dup-nearby-badge.is-near { color:#fff; background:#EF4444; border:none; }
+        .dup-thumb { width:52px; height:40px; border-radius:6px; background:#E5E7EB; overflow:hidden; flex-shrink:0; display:flex; align-items:center; justify-content:center; color:var(--gray-400); }
+        .dup-thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+        .dup-issue { flex:1 1 120px; min-width:0; }
+        .dup-issue-name { font-size:13px; font-weight:600; color:#111827; }
+        .dup-issue-desc { font-size:11px; color:var(--gray-500); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:200px; }
+        .dup-addr { font-size:12px; color:var(--gray-600); flex:1 1 160px; line-height:1.4; }
+        .dup-citizen { font-size:12px; color:var(--gray-600); flex-shrink:0; display:flex; align-items:center; gap:4px; }
+        .dup-date { font-size:11px; color:var(--gray-500); flex-shrink:0; white-space:nowrap; }
+        .dup-view { background:#fff; border:1px solid var(--gray-200); border-radius:6px; padding:5px 12px; font-size:12px; font-weight:600; color:var(--primary); cursor:pointer; display:inline-flex; align-items:center; gap:4px; text-decoration:none; flex-shrink:0; }
+        .dup-view:hover { background:var(--primary-light); border-color:var(--primary); }
+        .dup-empty { text-align:center; padding:20px; color:var(--gray-500); font-size:13px; }
+        .dup-empty .material-symbols-outlined { font-size:36px; display:block; margin-bottom:6px; color:var(--gray-300); }
+        .dup-no-loc { display:flex; align-items:center; gap:8px; padding:12px; background:var(--gray-50); border:1px solid var(--gray-200); border-radius:8px; color:var(--gray-500); font-size:13px; }
+        [data-theme="dark"] .dup-row { background:var(--gray-100); border-color:var(--gray-200); }
+        [data-theme="dark"] .dup-issue-name { color:var(--gray-900); }
+        [data-theme="dark"] .dup-addr { color:var(--gray-600); }
+        [data-theme="dark"] .btn-reject { background:var(--white); }
+        .rd-status-option { position:relative; display:flex; gap:10px; border:1px solid var(--gray-200); border-radius:8px; padding:12px; cursor:pointer; background:#FFFFFF; transition:var(--transition); }
+        .rd-status-option.selected { border-color:#2563EB; background:#EFF6FF; }
+        .rd-status-option input { position:absolute; opacity:0; pointer-events:none; }
+        .rd-status-option:focus-within { border-color:#2563EB; }
+        .rd-status-option.disabled { opacity:.5; cursor:not-allowed; }
+        .rd-status-option.current { border-color:#9CA3AF; background:#F9FAFB; }
+        .rd-status-icon { width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .rd-status-icon .material-symbols-outlined { font-size:19px; color:#FFFFFF; }
+        .rd-status-icon--amber { background:var(--acc-amber); }
+        .rd-status-icon--blue { background:#2563EB; }
+        .rd-status-icon--green { background:var(--acc-green); }
+        .rd-status-title { font-size:13px; font-weight:700; color:#111827; }
+        .rd-status-desc { font-size:11px; color:#64748B; margin-top:2px; line-height:1.4; }
+        .rd-notes { width:100%; min-height:110px; border:1px solid var(--gray-200); border-radius:8px; padding:12px; font-size:13px; color:var(--gray-700); resize:vertical; font-family:var(--font-family); }
+        .rd-notes:focus { outline:none; border-color:var(--primary); box-shadow:0 0 0 3px var(--primary-light); }
+        .rd-counter { font-size:11px; color:var(--gray-500); text-align:right; margin-top:4px; }
+        .rd-action-row { display:flex; justify-content:flex-end; gap:10px; margin-top:12px; }
+
+        /* Assigned/reporter/quick */
+        .rd-info-row { display:flex; gap:10px; align-items:center; }
+        .rd-info-icon { width:36px; height:36px; border-radius:8px; background:var(--gray-100); color:var(--gray-500); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .rd-info-name { font-size:14px; font-weight:700; color:#111827; }
+        .rd-pill-private { display:inline-flex; align-items:center; gap:4px; font-size:10px; color:var(--gray-500); background:var(--gray-100); border-radius:9999px; padding:3px 8px; margin-top:4px; }
+        .rd-quick-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .rd-quick-item { min-width:0; }
+        .rd-quick-label { font-size:11px; color:#64748B; font-weight:600; margin-bottom:3px; display:flex; align-items:center; gap:4px; }
+        .rd-quick-value { font-size:13px; font-weight:700; color:#111827; overflow-wrap:anywhere; }
+
+        @media (max-width:1080px) {
+            .rd-shell { grid-template-columns:1fr; }
+        }
+        @media (max-width:720px) {
+            .rd-quick-grid { grid-template-columns:1fr; }
+            .rd-title { font-size:22px; }
+            .rd-map { height:240px; }
+            .rd-image-wrap { height:220px; }
+        }
+    </style>
+</head>
+<body data-page="pending-reports" class="rd-page">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+                <div class="rd-header">
+                    <a id="backLink" href="pending-reports.html" class="rd-back">
+                        <span class="material-symbols-outlined">arrow_back</span>
+                        <span id="backLinkLabel">Back to Pending Reports</span>
+                    </a>
+                    <h1 id="pageTitle" class="rd-title">Report Details</h1>
+                </div>
+
+                <div class="rd-shell">
+                    <section class="rd-left">
+                        <article class="rd-card">
+                            <h2>Report Summary</h2>
+                            <div class="rd-summary">
+                                <div class="rd-summary-item">
+                                    <div class="rd-summary-icon"><span class="material-symbols-outlined">label</span></div>
+                                    <div><div class="rd-summary-label">Category</div><div id="summaryCategory" class="rd-summary-value">—</div></div>
+                                </div>
+                                <div class="rd-summary-item">
+                                    <div class="rd-summary-icon"><span class="material-symbols-outlined">location_on</span></div>
+                                    <div><div class="rd-summary-label">Location</div><div id="summaryLocation" class="rd-summary-value">—</div></div>
+                                </div>
+                                <div class="rd-summary-item">
+                                    <div class="rd-summary-icon"><span class="material-symbols-outlined">person</span></div>
+                                    <div><div class="rd-summary-label">Submitted By</div><div id="summarySubmittedBy" class="rd-summary-value">—</div></div>
+                                </div>
+                                <div class="rd-summary-item">
+                                    <div class="rd-summary-icon"><span class="material-symbols-outlined">calendar_today</span></div>
+                                    <div><div class="rd-summary-label">Date Submitted</div><div id="summaryDate" class="rd-summary-value">—</div></div>
+                                </div>
+                                <div class="rd-summary-item">
+                                    <div class="rd-summary-icon"><span class="material-symbols-outlined">info</span></div>
+                                    <div><div class="rd-summary-label">Current Status</div><div id="summaryStatus" class="rd-summary-value">—</div></div>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="rd-card" id="photoCard">
+                            <h2>Report Photo</h2>
+                            <div class="rd-gallery">
+                                <div class="rd-gallery-main" id="galleryMain">
+                                    <img id="galleryMainImg" alt="Report photo" style="display:none" />
+                                    <span class="rd-photo-hint" id="galleryHint" style="display:none"><span class="material-symbols-outlined">zoom_in</span>Tap to view full photo</span>
+                                    <div id="photoPlaceholder" class="rd-image-placeholder">
+                                        <span class="material-symbols-outlined">image</span>
+                                        <span>No photo available</span>
+                                    </div>
+                                </div>
+                                <div class="rd-gallery-thumbs" id="galleryThumbs" style="display:none"></div>
+                            </div>
+                        </article>
+
+                        <article class="rd-card">
+                            <h2>Location</h2>
+                            <div class="rd-map-note"><span class="material-symbols-outlined">location_on</span><span id="mapLocationLabel">Digos City</span></div>
+                            <div id="detailMap" class="rd-map"></div>
+                        </article>
+
+                    </section>
+
+                    <aside class="rd-right">
+                        <article class="rd-card" id="statusCard" style="display:none;">
+                            <h2>Update Report Status</h2>
+                            <p id="statusHint">Select the next stage of this report.</p>
+                            <div class="rd-status-options" role="radiogroup" aria-label="Report status">
+                                <label class="rd-status-option" data-status="Pending Validation">
+                                    <input type="radio" name="statusOption" value="Pending Validation" />
+                                    <div class="rd-status-icon rd-status-icon--amber"><span class="material-symbols-outlined">schedule</span></div>
+                                    <div>
+                                        <div class="rd-status-title">Pending Validation</div>
+                                        <div class="rd-status-desc">The report is under review by the Super Admin to check its truth, completeness, location, and correct category. The responsible office must not be assigned before validation.</div>
+                                    </div>
+                                </label>
+                                <label class="rd-status-option" data-status="In Progress">
+                                    <input type="radio" name="statusOption" value="In Progress" />
+                                    <div class="rd-status-icon rd-status-icon--blue"><span class="material-symbols-outlined">construction</span></div>
+                                    <div>
+                                        <div class="rd-status-title">In Progress</div>
+                                        <div class="rd-status-desc">The report has been assigned to the responsible office and is being inspected or acted upon.</div>
+                                    </div>
+                                </label>
+                                <label class="rd-status-option" data-status="Resolved">
+                                    <input type="radio" name="statusOption" value="Resolved" />
+                                    <div class="rd-status-icon rd-status-icon--green"><span class="material-symbols-outlined">check_circle</span></div>
+                                    <div>
+                                        <div class="rd-status-title">Completed / Resolved</div>
+                                        <div class="rd-status-desc">The responsible office has resolved the reported concern.</div>
+                                    </div>
+                                </label>
+                            </div>
+
+                            <div style="margin-top:12px;">
+                                <label for="statusNotes" style="font-size:12px;font-weight:600;color:var(--gray-900);display:block;margin-bottom:6px;">Notes (Optional)</label>
+                                <textarea id="statusNotes" class="rd-notes" maxlength="500" placeholder="Add notes about the status update..."></textarea>
+                                <div id="notesCount" class="rd-counter">0/500</div>
+                            </div>
+
+                            <div class="rd-action-row">
+                                <button id="statusCancelBtn" type="button" class="btn btn-secondary">Cancel</button>
+                                <button id="statusSaveBtn" type="button" class="btn btn-primary">
+                                    <span class="material-symbols-outlined">save</span> Save Status
+                                </button>
+                            </div>
+                        </article>
+
+                        <article class="rd-card" id="resolvedExportCard" style="display:none;">
+                            <h2>Export</h2>
+                            <a id="exportResolvedBtn" class="btn btn-primary" href="resolved-report-print.html">
+                                <span class="material-symbols-outlined">picture_as_pdf</span> Export PDF
+                            </a>
+                        </article>
+
+                        <!-- Standalone Review Actions (shown when no duplicates) -->
+                        <article id="workflowActions" class="rd-card" style="display:none;">
+                            <h2>Review Actions</h2>
+                            <div class="review-btns">
+                                <button id="approveBtn" class="btn-approve"><span class="material-symbols-outlined">verified</span>Approve Report</button>
+                                <button id="rejectBtn" class="btn-reject"><span class="material-symbols-outlined">cancel</span>Reject Report</button>
+                            </div>
+                        </article>
+
+                        <!-- Possible Duplicates (shown only when duplicates exist) -->
+                        <article id="similarCard" class="rd-card" style="display:none;">
+                            <h2>Possible Duplicates</h2>
+                            <div id="dupContent">
+                                <div style="text-align:center;padding:20px;color:var(--gray-400);font-size:13px;">Loading…</div>
+                            </div>
+                        </article>
+
+                        <article class="rd-card">
+                            <h2>Assigned Office</h2>
+                            <div class="rd-info-row">
+                                <div class="rd-info-icon"><span class="material-symbols-outlined">apartment</span></div>
+                                <div style="min-width:0;">
+                                    <div id="assignedOfficeName" class="rd-info-name">Not yet assigned</div>
+                                    <div id="assignedOfficeBadge"></div>
+                                    <div id="assignedOfficeDue" style="margin-top:6px;font-size:12px;color:var(--gray-600);"></div>
+                                </div>
+                            </div>
+                        </article>
+
+                        <article class="rd-card">
+                            <h2>Reporter</h2>
+                            <div class="rd-info-row">
+                                <div class="rd-info-icon"><span class="material-symbols-outlined">person</span></div>
+                                <div style="min-width:0;">
+                                    <div id="reporterName" class="rd-info-name">—</div>
+                                    <span class="rd-pill-private"><span class="material-symbols-outlined" style="font-size:12px;">visibility_off</span> Hidden from public</span>
+                                    <button id="toggleReporterBtn" type="button" class="btn btn-secondary" style="margin-top:8px; height:34px; width:100%;">
+                                        <span class="material-symbols-outlined">person_search</span> View Reporter Details
+                                    </button>
+                                    <div id="reporterDetails" style="display:none; margin-top:10px; background:var(--gray-50); border:1px solid var(--gray-200); border-radius:8px; padding:12px; text-align:left;">
+                                        <div class="rd-quick-label"><span class="material-symbols-outlined" style="font-size:14px;">person</span>Name</div>
+                                        <div id="reporterDetailName" class="rd-quick-value" style="margin-bottom:8px;">—</div>
+                                        <div class="rd-quick-label"><span class="material-symbols-outlined" style="font-size:14px;">home</span>Home Address</div>
+                                        <div id="reporterDetailLocation" class="rd-quick-value" style="margin-bottom:8px;">—</div>
+                                        <div class="rd-quick-label"><span class="material-symbols-outlined" style="font-size:14px;">call</span>Phone / Contact</div>
+                                        <div id="reporterDetailPhone" class="rd-quick-value">—</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </article>
+
+                        <div id="reporterPhone" style="display:none;"></div>
+
+                        <!-- Description -->
+                        <article class="rd-card">
+                            <h2>Description</h2>
+                            <div id="descBox" class="rd-desc">Loading description…</div>
+                        </article>
+
+                        <!-- Status Timeline -->
+                        <article class="rd-card">
+                            <h2>Status Timeline</h2>
+                            <div id="timeline" class="rd-timeline"></div>
+                        </article>
+                    </aside>
+                </div>
+
+                <!-- Approve Modal -->
+                <div class="overlay" id="approveOverlay"></div>
+                <div class="modal" id="approveModal">
+                    <div class="modal-box">
+                        <div class="modal-header">
+                            <span class="modal-title">Approve Report</span>
+                            <button class="modal-close" id="approveModalClose"><span class="material-symbols-outlined">close</span></button>
+                        </div>
+                        <p style="font-size:14px;color:var(--gray-600);margin-bottom:20px;">
+                            Approving this report will move it to <strong>Approved</strong>, publish it to the community map, and allow you to assign it to the appropriate office.
+                        </p>
+                        <div style="display:flex;gap:10px;justify-content:flex-end;">
+                            <button class="btn btn-secondary" id="approveCancelBtn">Cancel</button>
+                            <button class="btn btn-primary" id="approveConfirmBtn">
+                                <span class="material-symbols-outlined">verified</span> Confirm Approve
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Reject Modal -->
+                <div class="overlay" id="rejectOverlay"></div>
+                <div class="modal" id="rejectModal">
+                    <div class="modal-box" style="max-width:500px;">
+                        <div class="modal-header">
+                            <span class="modal-title">Reject Report</span>
+                            <button class="modal-close" id="rejectModalClose"><span class="material-symbols-outlined">close</span></button>
+                        </div>
+                        <p style="font-size:13px;color:var(--gray-600);margin-bottom:14px;">Select reason for rejection:</p>
+                        <div style="font-size:12px;font-weight:700;color:var(--gray-700);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px;">Reason for Rejection</div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;" id="rejectTagsRD">
+                            <button type="button" class="reject-tag-rd" data-reason="Duplicate Report" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border:1.5px solid var(--gray-200);border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;color:var(--gray-700);background:#fff;transition:.15s;">
+                                <span class="material-symbols-outlined">content_copy</span>Duplicate Report
+                            </button>
+                            <button type="button" class="reject-tag-rd" data-reason="Insufficient Information" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border:1.5px solid var(--gray-200);border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;color:var(--gray-700);background:#fff;transition:.15s;">
+                                <span class="material-symbols-outlined">info</span>Insufficient Information
+                            </button>
+                            <button type="button" class="reject-tag-rd" data-reason="Outside Jurisdiction" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border:1.5px solid var(--gray-200);border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;color:var(--gray-700);background:#fff;transition:.15s;">
+                                <span class="material-symbols-outlined">location_off</span>Outside Jurisdiction
+                            </button>
+                            <button type="button" class="reject-tag-rd" data-reason="Inappropriate Content" style="display:flex;align-items:center;gap:8px;padding:10px 14px;border:1.5px solid var(--gray-200);border-radius:10px;cursor:pointer;font-size:13px;font-weight:600;color:var(--gray-700);background:#fff;transition:.15s;">
+                                <span class="material-symbols-outlined">block</span>Inappropriate Content
+                            </button>
+                        </div>
+                        <div style="font-size:12px;font-weight:600;color:var(--gray-700);margin-bottom:6px;">Additional details (optional)</div>
+                        <textarea class="form-textarea" id="rejectDetailsRD" placeholder="Add more context if needed…" rows="3" aria-label="Rejection details"></textarea>
+                        <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:14px;">
+                            <button class="btn btn-secondary" id="rejectCancelBtn">Cancel</button>
+                            <button class="btn btn-danger" id="rejectConfirmBtn">
+                                <span class="material-symbols-outlined">cancel</span> Confirm Reject
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <div id="monitorUpdateWrap" style="display:none;"><button id="monitorUpdateBtn" onclick="goToUpdateStatus()">Update</button></div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        var reportId = Utils.getParam('id');
+        var detailMap = null;
+        var fromPage = (new URLSearchParams(location.search)).get('from') || 'pending';
+        // The report's real current status (from the API) — never a UI guess.
+        var savedStatusValue = '';
+        // Allowed next statuses, mirroring the transition map the API enforces.
+        // Approved → Assigned to Office only happens via the Assign Office page;
+        // Approve / Reject use the Review Actions buttons.
+        var STATUS_TRANSITIONS = {
+            'Submitted': ['Pending Validation', 'Approved', 'Rejected'],
+            'Pending Validation': ['Approved', 'Rejected'],
+            'Approved': ['Assigned to Office'],
+            'Assigned to Office': ['In Progress', 'Resolved'],
+            'In Progress': ['Resolved'],
+            'Resolved': [],
+            'Rejected': []
+        };
+
+        (function setBackLink() {
+            var backLink = document.getElementById('backLink');
+            var backLabel = document.getElementById('backLinkLabel');
+            var defaults = {
+                pending: { href: 'pending-reports.html', label: 'Back to Pending Reports' },
+                monitoring: { href: 'monitoring.html', label: 'Back to Monitoring' }
+            };
+            var info = defaults[fromPage] || defaults.pending;
+            var savedHref = sessionStorage.getItem('cw:lastListUrl');
+            try {
+                if (savedHref && (new URL(savedHref, location.href)).origin === location.origin) {
+                    backLink.href = savedHref;
+                } else {
+                    backLink.href = info.href;
+                }
+            } catch (e) {
+                backLink.href = info.href;
+            }
+            backLabel.textContent = sessionStorage.getItem('cw:backLabel') || info.label;
+        })();
+
+        (function hideBackLinkWhenEmbedded() {
+            var embedded = (new URLSearchParams(location.search)).get('embedded') === '1';
+            if (embedded) {
+                var backLink = document.getElementById('backLink');
+                if (backLink) backLink.style.display = 'none';
+            }
+        })();
+
+        function fmtDate(str) {
+            if (!str) return '—';
+            var d = new Date(str);
+            if (isNaN(d)) return str;
+            return Utils.shortDate(d) +
+                ', ' + Utils.shortTime(d); // one date-time style everywhere (change 155)
+        }
+
+        function normCategory(c) {
+            if (!c) return '';
+            var lc = c.toLowerCase();
+            if (lc === 'infrastructure') return 'Infrastructure';
+            if (lc === 'environment' || lc === 'environmental') return 'Environmental';
+            return c;
+        }
+
+        function openModal(id) {
+            var m = document.getElementById(id + 'Modal');
+            var o = document.getElementById(id + 'Overlay');
+            if (m) m.classList.add('active');
+            if (o) o.classList.add('active');
+        }
+        function closeModal(id) {
+            var m = document.getElementById(id + 'Modal');
+            var o = document.getElementById(id + 'Overlay');
+            if (m) m.classList.remove('active');
+            if (o) o.classList.remove('active');
+        }
+
+        // Only used to place the fallback timeline (no activity log); it is
+        // never used to pick a status to save.
+        function normalizeUiStatus(status) {
+            var s = String(status || '').toLowerCase();
+            if (s.indexOf('resolve') !== -1 || s === 'completed') return 'Resolved';
+            if (s.indexOf('progress') !== -1 || s.indexOf('assign') !== -1 || s === 'approved') return 'In Progress';
+            return 'Pending Validation';
+        }
+
+        function allowedNextStatuses(current) {
+            return STATUS_TRANSITIONS[current] || [];
+        }
+
+        // Highlight the user's pick (value = '' clears the pick).
+        function selectUiStatus(value) {
+            document.querySelectorAll('.rd-status-option').forEach(function(card) {
+                var checked = !!value && card.getAttribute('data-status') === value;
+                card.classList.toggle('selected', checked);
+                var input = card.querySelector('input');
+                if (input) input.checked = checked;
+            });
+        }
+
+        // Show the real current status and enable only the allowed next ones.
+        function setUiStatus(current) {
+            savedStatusValue = current || '';
+            var allowed = allowedNextStatuses(savedStatusValue);
+            document.querySelectorAll('.rd-status-option').forEach(function(card) {
+                var s = card.getAttribute('data-status');
+                var ok = allowed.indexOf(s) !== -1;
+                card.classList.toggle('disabled', !ok);
+                card.classList.toggle('current', s === savedStatusValue);
+                card.setAttribute('aria-disabled', ok ? 'false' : 'true');
+                card.title = s === savedStatusValue ? 'Current status' : (ok ? '' : 'Not an allowed next step from "' + savedStatusValue + '"');
+                var input = card.querySelector('input');
+                if (input) input.disabled = !ok;
+            });
+            selectUiStatus('');
+            var hint = document.getElementById('statusHint');
+            if (hint) {
+                var cardStatuses = ['Pending Validation', 'In Progress', 'Resolved'];
+                var pickable = allowed.filter(function(s) { return cardStatuses.indexOf(s) !== -1; });
+                var msg = 'Current status: ' + (savedStatusValue || '—') + '. ';
+                if (!allowed.length) msg += 'This status is final; no further updates are possible.';
+                else if (savedStatusValue === 'Approved') msg += 'Next step: assign it to an office on the Assign Office page.';
+                else if (!pickable.length) msg += 'Use the Review Actions (Approve / Reject) for the next step.';
+                else msg += 'Select the next stage of this report.';
+                hint.textContent = msg;
+            }
+            var saveBtn = document.getElementById('statusSaveBtn');
+            if (saveBtn) saveBtn.disabled = !allowed.some(function(s) {
+                return ['Pending Validation', 'In Progress', 'Resolved'].indexOf(s) !== -1;
+            });
+        }
+
+        async function loadReport() {
+            if (!reportId) {
+                document.getElementById('pageTitle').textContent = 'Report not found';
+                return;
+            }
+            try {
+                document.getElementById('pageTitle').textContent = 'Loading…';
+                var json = await Api.get('/api/admin/citizen-reports/' + reportId);
+                if (!json || !json.success) throw new Error('Not found');
+                render(json.data);
+            } catch (e) {
+                document.getElementById('pageTitle').textContent = 'Report not found';
+                document.getElementById('descBox').textContent = 'Could not load this report. It may have been deleted or you do not have access.';
+                console.error('Report detail load failed:', e);
+            }
+        }
+
+        function render(r) {
+            var citizen = r.citizen || {};
+            var name = citizen.fullName || citizen.full_name || '—';
+            var phone = citizen.phoneNumber || citizen.phone || '—';
+            var ref = r.referenceNumber || r.reference_number || String(r.id);
+            var concern = r.concern || r.issue || '—';
+            var cat = normCategory(r.category);
+            var barangay = r.barangay || '—';
+            var status = r.status || '—';
+            var desc = r.description || '—';
+            var lat = parseFloat(r.latitude || r.lat) || 6.7498;
+            var lng = parseFloat(r.longitude || r.lng) || 125.3572;
+            var hasLocation = r.latitude != null && r.longitude != null;
+            var photo = r.imageUrl || r.photo_url || null;
+            var date = fmtDate(r.submittedAt || r.created_at || '—');
+            var office = (r.assignedOffice && typeof r.assignedOffice === 'object') ? r.assignedOffice.name : (r.assignedOffice || null);
+            var fullAddr = r.fullAddress || [r.street, r.purok, barangay, r.city || 'Digos City'].filter(Boolean).join(', ');
+
+            document.getElementById('pageTitle').textContent = concern;
+            var _ref = document.getElementById('refNo'); if (_ref) _ref.textContent = '#' + ref;
+            var _cat = document.getElementById('categoryBadge'); if (_cat) _cat.innerHTML = Utils.categoryBadge(cat);
+            var _st = document.getElementById('statusBadge'); if (_st) _st.innerHTML = Utils.statusBadge(status);
+            var _sat = document.getElementById('submittedAt'); if (_sat) _sat.textContent = date;
+            var _loc = document.getElementById('locationLabel'); if (_loc) _loc.textContent = fullAddr;
+            document.getElementById('mapLocationLabel').textContent = fullAddr
+                + (hasLocation ? '' : ' (exact location not provided)');
+
+            document.getElementById('summaryCategory').innerHTML = Utils.categoryBadge(cat);
+            document.getElementById('summaryLocation').textContent = fullAddr;
+            document.getElementById('summarySubmittedBy').textContent = name;
+            document.getElementById('summaryDate').textContent = date;
+            document.getElementById('summaryStatus').innerHTML = Utils.statusBadge(status);
+
+            document.getElementById('descBox').textContent = desc;
+
+            document.getElementById('reporterName').textContent = name;
+            document.getElementById('reporterPhone').textContent = phone;
+            var rdName = document.getElementById('reporterDetailName');
+            var rdPhone = document.getElementById('reporterDetailPhone');
+            var rdLocation = document.getElementById('reporterDetailLocation');
+            if (rdName) rdName.textContent = name;
+            if (rdLocation) rdLocation.textContent = Utils.fullAddress(citizen);
+            if (rdPhone) rdPhone.textContent = phone;
+
+            loadSimilar(r);
+            document.getElementById('assignedOfficeName').textContent = office || 'Not yet assigned';
+            document.getElementById('assignedOfficeBadge').innerHTML = Utils.statusBadge(office ? status : 'Pending Validation');
+            document.getElementById('assignedOfficeDue').innerHTML = Utils.esc(Utils.dueText(r)) + (r.overdueDays > 0 ? '<br>' + Utils.overdueBadge(r.overdueDays) : '');
+
+            // ── Photo gallery (up to 3 images) ───────────────────
+            var imgs = r.imageUrls || (r.imageUrl ? [r.imageUrl] : []);
+            buildGallery(imgs.slice(0, 3));
+
+            // Super Admin on pending reports: only Approve/Reject.
+            // Status updates (In Progress → Resolved) belong to the assigned office.
+            // Show the status card only for Assigned to Office / In Progress.
+            var isResolved = normalizeUiStatus(status) === 'Resolved';
+            var isPending = status === 'Submitted' || status === 'Pending Validation';
+            var isApproved = status === 'Approved';
+            var statusCardEl = document.getElementById('statusCard');
+            if (statusCardEl) {
+                statusCardEl.style.display = (isPending || isApproved || isResolved) ? 'none' : '';
+            }
+            var resolvedExportCard = document.getElementById('resolvedExportCard');
+            if (resolvedExportCard) resolvedExportCard.style.display = isResolved ? 'block' : 'none';
+            var exportResolvedBtn = document.getElementById('exportResolvedBtn');
+            if (exportResolvedBtn) exportResolvedBtn.href = 'resolved-report-print.html?id=' + encodeURIComponent(r.id);
+
+            setUiStatus(r.status || '');
+
+            var tl = document.getElementById('timeline');
+            var activityLog = r.activityLog || [];
+            var statusOrder = ['Report Submitted','Pending Validation','In Progress','Completed / Resolved'];
+            if (activityLog.length > 0) {
+                tl.innerHTML = activityLog.map(function(a, i) {
+                    var isCurrent = i === activityLog.length - 1;
+                    return '<div class="rd-timeline-step">' +
+                        '<div class="rd-dot-wrap"><div class="rd-dot ' + (isCurrent ? 'current' : 'done') + '"></div>' +
+                        (i < activityLog.length - 1 ? '<div class="rd-connector done"></div>' : '') +
+                        '</div><div class="rd-step-content">' +
+                        '<div class="rd-step-title ' + (isCurrent ? 'current' : 'done') + '">' + Utils.esc(a.title || a.status) + '</div>' +
+                        '<div class="rd-step-date">' + Utils.esc(fmtDate(a.timestamp || a.created_at)) + '</div>' +
+                        (a.description ? '<div class="rd-step-note">' + Utils.esc(a.description) + '</div>' : '') +
+                        '</div></div>';
+                }).join('');
+            } else {
+                var currentIdx = statusOrder.indexOf(normalizeUiStatus(status) === 'Resolved' ? 'Completed / Resolved' :
+                    normalizeUiStatus(status) === 'In Progress' ? 'In Progress' :
+                    normalizeUiStatus(status) === 'Pending Validation' ? 'Pending Validation' : 'Report Submitted');
+                // Keep the four-step list but start after "Report Submitted".
+                tl.innerHTML = statusOrder.map(function(s, i) {
+                    var done = i < currentIdx;
+                    var current = i === currentIdx;
+                    return '<div class="rd-timeline-step">' +
+                        '<div class="rd-dot-wrap"><div class="rd-dot ' + (done ? 'done' : current ? 'current' : 'future') + '"></div>' +
+                        (i < statusOrder.length - 1 ? '<div class="rd-connector ' + (done ? 'done' : '') + '"></div>' : '') +
+                        '</div><div class="rd-step-content">' +
+                        '<div class="rd-step-title ' + (done ? 'done' : current ? 'current' : '') + '">' + s + '</div>' +
+                        '<div class="rd-step-date">' + Utils.esc(done || current ? date : '—') + '</div>' +
+                        '</div></div>';
+                }).join('');
+            }
+
+            if (!detailMap) {
+                detailMap = L.map('detailMap').setView([lat, lng], 16);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom:19, attribution:'&copy; OpenStreetMap' }).addTo(detailMap);
+            } else {
+                detailMap.setView([lat, lng], 16);
+            }
+            var pinIcon = L.divIcon({
+                className:'',
+                html:'<div style="width:26px;height:26px;border-radius:50%;background:#2563EB;border:3px solid white;box-shadow:0 3px 8px rgba(0,0,0,.3);"></div>',
+                iconSize:[26,26], iconAnchor:[13,13]
+            });
+            detailMap.eachLayer(function(layer){ if (layer instanceof L.Marker) detailMap.removeLayer(layer); });
+            if (hasLocation) {
+                var imgs = r.imageUrls || (r.imageUrl ? [r.imageUrl] : []);
+                var imgsHtml = imgs.slice(0, 2).map(function(u) {
+                    return '<img src="' + Utils.safeUrl(u) + '" style="width:60px;height:46px;object-fit:cover;border-radius:4px;" />';
+                }).join('');
+                var popupHtml =
+                    '<div class="rd-map-popup" style="min-width:200px;max-width:280px;">' +
+                    '<div class="rd-map-popup-title">' + Utils.esc(concern) + '</div>' +
+                    '<div class="rd-map-popup-addr">' + Utils.esc(fullAddr) + '</div>' +
+                    (imgsHtml ? '<div class="rd-map-popup-imgs">' + imgsHtml + '</div>' : '') +
+                    '<div style="font-size:11px;font-weight:600;margin-bottom:8px;">' + Utils.statusBadge(status) + '</div>' +
+                    '<a href="report-details.html?id=' + encodeURIComponent(r.id) + '&from=' + encodeURIComponent(fromPage) + '" class="rd-map-popup-link">View full details ↗</a>' +
+                    '</div>';
+                L.marker([lat, lng], { icon: pinIcon }).addTo(detailMap).bindPopup(popupHtml, { maxWidth: 300 }).openPopup();
+            }
+            setTimeout(function() { if (detailMap) detailMap.invalidateSize(); }, 150);
+
+            window.goToUpdateStatus = function() {
+                sessionStorage.setItem('monitoring:updateId', reportId);
+                sessionStorage.setItem('monitoring:updateRef', ref);
+                window.location.href = sessionStorage.getItem('cw:lastListUrl') || 'monitoring.html';
+            };
+        }
+
+        // Event wiring
+        document.querySelectorAll('.rd-status-option input').forEach(function(input) {
+            input.addEventListener('change', function() {
+                if (!this.disabled) selectUiStatus(this.value);
+            });
+        });
+        document.querySelectorAll('.rd-status-option').forEach(function(card) {
+            card.addEventListener('click', function() {
+                var input = card.querySelector('input');
+                if (input && !input.disabled) { input.checked = true; selectUiStatus(input.value); }
+            });
+        });
+        var notesEl = document.getElementById('statusNotes');
+        var counter = document.getElementById('notesCount');
+        function updateCounter() {
+            if (counter && notesEl) counter.textContent = (notesEl.value.length || 0) + '/500';
+        }
+        if (notesEl) notesEl.addEventListener('input', updateCounter);
+        updateCounter();
+
+        document.getElementById('statusCancelBtn').onclick = function() {
+            selectUiStatus('');
+            if (notesEl) notesEl.value = '';
+            updateCounter();
+        };
+        document.getElementById('statusSaveBtn').onclick = function() {
+            var selected = document.querySelector('input[name="statusOption"]:checked');
+            var newStatus = selected && !selected.disabled ? selected.value : '';
+            // Only post an explicit, allowed change — never a default.
+            if (!newStatus || newStatus === savedStatusValue) {
+                Utils.showToast('Select a new status before saving.', 'info');
+                return;
+            }
+            if (allowedNextStatuses(savedStatusValue).indexOf(newStatus) === -1) {
+                Utils.showToast('"' + newStatus + '" is not an allowed next step from "' + savedStatusValue + '".', 'error');
+                return;
+            }
+            var description = notesEl ? notesEl.value.trim() : '';
+            Api.action('POST', '/api/admin/citizen-reports/' + reportId + '/status', {
+                status: newStatus,
+                description: description || null
+            }, {
+                loading: 'Updating status…',
+                success: 'Status updated to: ' + newStatus,
+                successTitle: 'Status Updated',
+                errorTitle: 'Status Update Failed',
+                onSuccess: function() {
+                    if (notesEl) notesEl.value = '';
+                    updateCounter();
+                    loadReport();
+                }
+            });
+        };
+
+        // ── Photo gallery ────────────────────────────────────────
+        function buildGallery(imageUrls) {
+            var mainImg = document.getElementById('galleryMainImg');
+            var placeholder = document.getElementById('photoPlaceholder');
+            var thumbsRow = document.getElementById('galleryThumbs');
+            var hint = document.getElementById('galleryHint');
+            if (!mainImg) return;
+
+            if (!imageUrls || !imageUrls.length) {
+                mainImg.style.display = 'none';
+                if (placeholder) placeholder.style.display = 'flex';
+                if (hint) hint.style.display = 'none';
+                if (thumbsRow) thumbsRow.style.display = 'none';
+                return;
+            }
+            if (placeholder) placeholder.style.display = 'none';
+            mainImg.src = Utils.safeUrl(imageUrls[0]);
+            mainImg.style.display = 'block';
+            if (hint) hint.style.display = 'inline-flex';
+            mainImg.onclick = function() { window.open(Utils.safeUrl(imageUrls[0]), '_blank'); };
+            mainImg.style.cursor = 'zoom-in';
+
+            if (imageUrls.length > 1 && thumbsRow) {
+                thumbsRow.style.display = 'flex';
+                thumbsRow.innerHTML = imageUrls.map(function(url, idx) {
+                    return '<div class="rd-gallery-thumb' + (idx === 0 ? ' active' : '') + '" data-idx="' + idx + '">' +
+                        '<img src="' + Utils.safeUrl(url) + '" alt="Photo ' + (idx+1) + '" onerror="this.parentNode.style.display=\'none\'" /></div>';
+                }).join('');
+                thumbsRow.querySelectorAll('.rd-gallery-thumb').forEach(function(thumb) {
+                    thumb.addEventListener('click', function() {
+                        var idx = parseInt(thumb.dataset.idx, 10);
+                        mainImg.src = Utils.safeUrl(imageUrls[idx]);
+                        mainImg.onclick = function() { window.open(Utils.safeUrl(imageUrls[idx]), '_blank'); };
+                        thumbsRow.querySelectorAll('.rd-gallery-thumb').forEach(function(t) { t.classList.remove('active'); });
+                        thumb.classList.add('active');
+                    });
+                });
+            }
+        }
+
+        // ── Possible duplicates (same concern, unfinished, close by) ──────────
+        async function loadSimilar(report) {
+            var dupCard = document.getElementById('similarCard');
+            var dupContent = document.getElementById('dupContent');
+            var reviewCard = document.getElementById('workflowActions'); // standalone Review Actions card
+            var status = report.status;
+            var showActions = (status === 'Submitted' || status === 'Pending Validation') && fromPage !== 'monitoring';
+
+            // Hide everything for closed reports
+            if (status === 'Resolved' || status === 'Rejected') {
+                if (dupCard) dupCard.style.display = 'none';
+                if (reviewCard) reviewCard.style.display = 'none';
+                return;
+            }
+
+            function rewireReviewBtns() {
+                var ab = document.getElementById('dupApproveBtn');
+                var rb = document.getElementById('dupRejectBtn');
+                if (ab) ab.onclick = function() { openModal('approve'); };
+                if (rb) rb.onclick = function() {
+                    window._selectedRejectReasonRD = '';
+                    document.querySelectorAll('.reject-tag-rd').forEach(function(t) { t.style.background=''; t.style.borderColor=''; t.style.color=''; });
+                    var det = document.getElementById('rejectDetailsRD');
+                    if (det) det.value = '';
+                    openModal('reject');
+                };
+            }
+
+            // Wire the standalone Review Actions card buttons too
+            function wireStandaloneActions() {
+                var ab = document.getElementById('approveBtn');
+                var rb = document.getElementById('rejectBtn');
+                if (ab) ab.onclick = function() { openModal('approve'); };
+                if (rb) rb.onclick = function() {
+                    window._selectedRejectReasonRD = '';
+                    document.querySelectorAll('.reject-tag-rd').forEach(function(t) { t.style.background=''; t.style.borderColor=''; t.style.color=''; });
+                    var det = document.getElementById('rejectDetailsRD');
+                    if (det) det.value = '';
+                    openModal('reject');
+                };
+            }
+
+            try {
+                var json = await Api.get('/api/admin/citizen-reports/' + encodeURIComponent(report.id) + '/similar');
+                if (!json || !json.success) throw new Error('failed');
+                var data = json.data || {};
+                var hasLocation = data.has_location;
+                var related = data.related_reports || data.reports || [];
+                var nearby = data.nearby_reports || [];
+                var allRelated = related.length ? related : nearby;
+
+                // No duplicates or no location → show only the Review Actions card
+                if (!hasLocation || !allRelated.length) {
+                    if (dupCard) dupCard.style.display = 'none';
+                    if (reviewCard) reviewCard.style.display = showActions ? 'block' : 'none';
+                    wireStandaloneActions();
+                    return;
+                }
+
+                // Duplicates found → show the dup card, hide standalone Review Actions
+                if (dupCard) dupCard.style.display = 'block';
+                if (reviewCard) reviewCard.style.display = 'none';
+
+                var listHtml = '<p class="dup-desc">Unfinished reports of the same concern within 100 m. Please compare them before approving.</p><div class="dup-list">';
+                allRelated.slice(0, 10).forEach(function(rel) {
+                    var relRef = rel.referenceNumber || rel.reference_number || String(rel.id);
+                    var relAddr = rel.fullAddress || [rel.street, rel.purok, rel.barangay, rel.city].filter(Boolean).join(', ') || rel.barangay || '—';
+                    var relDate = Utils.shortDate(rel.submittedAt || rel.created_at);
+                    var relCitizen = (rel.citizen && rel.citizen.fullName) ? rel.citizen.fullName : '—';
+                    var relImg = rel.imageUrl || (rel.imageUrls && rel.imageUrls[0]) || '';
+                    var isDup = rel.relationType === 'potential_duplicate';
+                    listHtml +=
+                        '<div class="dup-row">' +
+                        '<div class="dup-ref-col">' +
+                        '<span class="dup-ref-id">' + Utils.esc(relRef) + '</span>' +
+                        (isDup ? '<span class="dup-nearby-badge is-dup"><span class="material-symbols-outlined" style="font-size:13px">warning</span>potential duplicate</span>' :
+                            '<span class="dup-nearby-badge is-near"><span class="material-symbols-outlined" style="font-size:13px">near_me</span>' + (rel.distance_m || '?') + ' m away</span>') +
+                        '</div>' +
+                        '<div class="dup-thumb">' +
+                        (relImg ? '<img src="' + Utils.safeUrl(relImg) + '" alt="" onerror="this.parentNode.innerHTML=\'<span class=material-symbols-outlined>image</span>\'" />' :
+                            '<span class="material-symbols-outlined">image</span>') +
+                        '</div>' +
+                        '<div class="dup-issue"><div class="dup-issue-name">' + Utils.esc(rel.issue || rel.concern || '—') + '</div>' +
+                        (rel.description ? '<div class="dup-issue-desc">' + Utils.esc(rel.description.substring(0, 60) + (rel.description.length > 60 ? '…' : '')) + '</div>' : '') +
+                        '</div>' +
+                        Utils.categoryBadge(normCategory(rel.category)) +
+                        '<div class="dup-addr">' + Utils.esc(relAddr) + '</div>' +
+                        '<div class="dup-citizen"><span class="material-symbols-outlined" style="font-size:14px">person</span>' + Utils.esc(relCitizen) + '</div>' +
+                        '<div class="dup-date">' + Utils.esc(relDate) + '</div>' +
+                        '<div style="display:flex;gap:6px;flex-shrink:0;">' +
+                        '<a href="report-details.html?id=' + encodeURIComponent(rel.id) + '&from=' + encodeURIComponent(fromPage) + '" class="dup-view"><span class="material-symbols-outlined" style="font-size:14px">visibility</span>View</a>' +
+                        '</div>' +
+                        '</div>';
+                });
+                listHtml += '</div>';
+                if (showActions) {
+                    listHtml += '<div class="review-btns" style="margin-top:14px;">' +
+                        '<button id="dupApproveBtn" class="btn-approve"><span class="material-symbols-outlined">verified</span>Approve Report</button>' +
+                        '<button id="dupRejectBtn" class="btn-reject"><span class="material-symbols-outlined">cancel</span>Reject Report</button>' +
+                        '</div>';
+                }
+                dupContent.innerHTML = listHtml;
+
+                // Wire "Reject as duplicate" buttons
+                dupContent.querySelectorAll('[data-duplicate-of]').forEach(function(btn) {
+                    btn.onclick = function() {
+                        openModal('reject');
+                        document.querySelectorAll('.reject-tag-rd').forEach(function(t) { t.style.background=''; t.style.borderColor=''; t.style.color=''; });
+                        var dupTag = document.querySelector('.reject-tag-rd[data-reason="Duplicate Report"]');
+                        if (dupTag) { dupTag.style.background='var(--primary)'; dupTag.style.borderColor='var(--primary)'; dupTag.style.color='#fff'; window._selectedRejectReasonRD = 'Duplicate Report'; }
+                        var det = document.getElementById('rejectDetailsRD');
+                        if (det) det.value = 'This concern was already reported. See report ' + btn.dataset.duplicateOf + '.';
+                    };
+                });
+                rewireReviewBtns();
+            } catch (e) {
+                // On error fall back to showing standalone Review Actions
+                if (dupCard) dupCard.style.display = 'none';
+                if (reviewCard) reviewCard.style.display = showActions ? 'block' : 'none';
+                wireStandaloneActions();
+                console.error('Duplicate check failed:', e);
+            }
+        }
+
+        window._selectedRejectReasonRD = '';
+        document.querySelectorAll('.reject-tag-rd').forEach(function(tag) {
+            tag.addEventListener('click', function() {
+                document.querySelectorAll('.reject-tag-rd').forEach(function(t) { t.style.background='#fff'; t.style.borderColor='var(--gray-200)'; t.style.color='var(--gray-700)'; });
+                tag.style.background = 'var(--primary)'; tag.style.borderColor = 'var(--primary)'; tag.style.color = '#fff';
+                window._selectedRejectReasonRD = tag.getAttribute('data-reason') || '';
+            });
+        });
+
+        var approveModalClose = document.getElementById('approveModalClose');
+        var approveCancelBtn = document.getElementById('approveCancelBtn');
+        var approveOverlay = document.getElementById('approveOverlay');
+        var approveConfirmBtn = document.getElementById('approveConfirmBtn');
+        if (approveModalClose) approveModalClose.onclick = function() { closeModal('approve'); };
+        if (approveCancelBtn) approveCancelBtn.onclick = function() { closeModal('approve'); };
+        if (approveOverlay) approveOverlay.onclick = function() { closeModal('approve'); };
+        if (approveConfirmBtn) approveConfirmBtn.onclick = async function() {
+            closeModal('approve');
+            await Api.action('POST', '/api/admin/citizen-reports/' + reportId + '/validate', {}, {
+                loading: 'Approving report…',
+                success: 'Report approved and published to community map.',
+                successTitle: 'Report Approved',
+                errorTitle: 'Approval Failed',
+                onAction: function() {
+                    sessionStorage.setItem('pending-reports-needs-refresh', 'true');
+                    location.href = 'assign-office.html?id=' + reportId;
+                }
+            });
+        };
+        var rejectModalClose = document.getElementById('rejectModalClose');
+        var rejectCancelBtn = document.getElementById('rejectCancelBtn');
+        var rejectOverlay = document.getElementById('rejectOverlay');
+        var rejectConfirmBtn = document.getElementById('rejectConfirmBtn');
+        if (rejectModalClose) rejectModalClose.onclick = function() { closeModal('reject'); };
+        if (rejectCancelBtn) rejectCancelBtn.onclick = function() { closeModal('reject'); };
+        if (rejectOverlay) rejectOverlay.onclick = function() { closeModal('reject'); };
+        if (rejectConfirmBtn) rejectConfirmBtn.onclick = async function() {
+            var details = (document.getElementById('rejectDetailsRD') ? document.getElementById('rejectDetailsRD').value : '').trim();
+            var reason = window._selectedRejectReasonRD || details;
+            if (!reason) {
+                Utils.showToast('Please select a reason or enter details before rejecting.', 'error');
+                return;
+            }
+            var fullReason = window._selectedRejectReasonRD ? (details ? window._selectedRejectReasonRD + ': ' + details : window._selectedRejectReasonRD) : details;
+            closeModal('reject');
+            await Api.action('POST', '/api/admin/citizen-reports/' + reportId + '/status', {
+                status: 'Rejected',
+                description: fullReason
+            }, {
+                loading: 'Rejecting report…',
+                success: 'Report has been rejected. The reporter has been notified with your reason.',
+                successTitle: 'Report Rejected',
+                errorTitle: 'Rejection Failed',
+                onAction: function() {
+                    location.href = 'pending-reports.html';
+                }
+            });
+        };
+
+        var reporterToggle = document.getElementById('toggleReporterBtn');
+        var reporterDetails = document.getElementById('reporterDetails');
+        if (reporterToggle && reporterDetails) {
+            reporterToggle.onclick = function() {
+                var hidden = reporterDetails.style.display === 'none' || reporterDetails.style.display === '';
+                reporterDetails.style.display = hidden ? 'block' : 'none';
+                reporterToggle.innerHTML = hidden ?
+                    '<span class="material-symbols-outlined">visibility_off</span> Hide Reporter Details' :
+                    '<span class="material-symbols-outlined">person_search</span> View Reporter Details';
+            };
+        }
+
+
+        // ── Boot ──────────────────────────────────────────────────
+        loadReport();
+    </script>
+</body>
+</html>

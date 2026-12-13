@@ -1,0 +1,52 @@
+<IfModule mod_rewrite.c>
+    <IfModule mod_negotiation.c>
+        Options -MultiViews -Indexes
+    </IfModule>
+
+    RewriteEngine On
+
+    # Handle Authorization Header
+    RewriteCond %{HTTP:Authorization} .
+    RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+
+    # Handle X-XSRF-Token Header
+    RewriteCond %{HTTP:x-xsrf-token} .
+    RewriteRule .* - [E=HTTP_X_XSRF_TOKEN:%{HTTP:X-XSRF-Token}]
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteRule ^ index.php [L]
+</IfModule>
+
+# CORS for uploaded report photos: the Flutter web dev server runs on its own
+# port, so browsers treat it as a different origin and block image loads
+# unless the response carries Access-Control-Allow-Origin.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(png|jpe?g|gif|webp|svg|ico)$">
+        Header set Access-Control-Allow-Origin "*"
+    </FilesMatch>
+
+        # Security headers for the static admin/office pages Apache serves
+    # directly. Same policy as App\Http\Middleware\SecurityHeaders -- keep in
+    # sync. 'unsafe-inline' is still required by the pages' inline scripts.
+    # Flutter web /app/ loads CanvasKit from gstatic and uses blob workers.
+    <FilesMatch "\.html$">
+        Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net https://unpkg.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src * data: blob:; connect-src 'self' https://www.gstatic.com; worker-src 'self' blob:; child-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+        Header always set X-Frame-Options "DENY"
+        Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    </FilesMatch>
+    Header always set X-Content-Type-Options "nosniff"
+
+    # The citizen app's start page (app/index.html) names the app build to
+    # load, so browsers must re-check it on every visit instead of running
+    # an old cached copy (see civ-main/web/flutter_bootstrap.js).
+    <FilesMatch "^(index\.html|flutter_bootstrap\.js|manifest\.json|version\.json)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>

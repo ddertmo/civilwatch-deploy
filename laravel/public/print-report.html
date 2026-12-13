@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>if (!localStorage.getItem('cw_role')) window.location.replace('index.html');</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Summary Report — CIVILWATCH</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/forms.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <style>
+        .pr-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; margin-bottom: 20px; }
+        .pr-filters label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 600; color: var(--gray-600); }
+        .pr-filters input, .pr-filters select { padding: 8px 10px; border: 1.5px solid var(--gray-200); border-radius: var(--radius-md); background: var(--white); color: var(--gray-900); font: inherit; font-size: 13px; }
+        [data-theme="dark"] .pr-filters input { color-scheme: dark; }
+
+        /* The sheet is paper: always black on white, also in dark mode. */
+        .sheet { max-width: 800px; padding: 40px 44px; background: #fff; color: #111; border: 1px solid #D1D5DB; border-radius: 4px; font-size: 12px; line-height: 1.45; color-scheme: light; }
+        .sheet h2 { margin: 0; font-size: 20px; color: #111; }
+        .sheet h3 { margin: 22px 0 6px; font-size: 13px; color: #111; border-bottom: 1px solid #111; padding-bottom: 3px; break-after: avoid; }
+        .sheet .org { font-size: 12px; color: #333; }
+        .sheet .meta { margin-top: 8px; color: #333; }
+        .sheet table { width: 100%; border-collapse: collapse; }
+        .sheet th, .sheet td { padding: 4px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid #D1D5DB; color: #111; }
+        .sheet th { font-weight: 700; background: #F3F4F6; }
+        .sheet .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+        .sheet tr { break-inside: avoid; }
+        .sheet thead { display: table-header-group; }
+        .sheet .late { font-weight: 700; }
+        .sheet .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; }
+        .sheet .rows { font-size: 10px; }
+        .sheet .rows td:nth-child(1), .sheet .rows td:nth-child(2), .sheet .rows td:nth-child(8) { white-space: nowrap; }
+        .sheet .note { margin-top: 10px; color: #333; font-size: 11px; }
+        .sheet .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; margin-top: 48px; break-inside: avoid; break-before: avoid; }
+        .sheet .line { border-top: 1px solid #111; padding-top: 4px; margin-top: 34px; text-align: center; }
+        .sheet.stale { opacity: 0.4; }
+
+        @page { size: A4; margin: 14mm; }
+        @media print {
+            .sidebar, .navbar, .no-print, .toast-container, .notif-panel, .notif-overlay { display: none !important; }
+            html, body, .app-wrapper, .main-area, .page-content { display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important; min-height: 0 !important; animation: none !important; transform: none !important; opacity: 1 !important; }
+            .sheet { max-width: none; padding: 0; border: 0; }
+            .sheet th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+        @media (max-width: 640px) { .sheet { padding: 20px; overflow-x: auto; } .sheet .cols { grid-template-columns: 1fr; } }
+    </style>
+</head>
+
+<body data-page="analytics">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+                <div class="no-print">
+                    <h1 class="page-title">Summary Report</h1>
+                    <p class="page-subtitle" style="margin-bottom:16px;">Choose what to include, then print it or save it as PDF.</p>
+                    <form class="pr-filters" id="form">
+                        <label>From <input type="date" id="from" required /></label>
+                        <label>To <input type="date" id="to" required /></label>
+                        <label>Category <select id="category"><option value="">All</option><option value="Infrastructure">Infrastructure</option><option value="Environment">Environment</option></select></label>
+                        <label>Barangay <select id="barangay"><option value="">All</option></select></label>
+                        <label>Status <select id="status"><option value="">All</option></select></label>
+                        <label>List of reports <select id="list"><option value="yes">Include</option><option value="no">Leave out</option></select></label>
+                        <button type="submit" class="btn btn-secondary">Show</button>
+                        <button type="button" class="btn btn-primary" id="printBtn" disabled><span class="material-symbols-outlined">print</span> Print / Save as PDF</button>
+                    </form>
+                </div>
+                <div class="sheet" id="sheet">Loading…</div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        const $ = id => document.getElementById(id);
+        const esc = v => Utils.esc(v);
+        const OFFICES = { CEO: 'City Engineering Office', CENRO: 'City Environment and Natural Resources Office' };
+        const BARANGAYS = ['Aplaya', 'Balabag', 'Binaton', 'Cogon', 'Colorado', 'Dawis', 'Dulangan', 'Goma', 'Igpit', 'Kapatagan', 'Kiagot', 'Lungag', 'Mahayahay', 'Matti', 'Ruparan', 'San Agustin', 'San Jose', 'San Miguel', 'San Roque', 'Sinawilan', 'Soong', 'Tiguman', 'Tres de Mayo', 'Zone 1 (Pob.)', 'Zone 2 (Pob.)', 'Zone 3 (Pob.)'];
+        const STATUSES = ['Submitted', 'Pending Validation', 'Approved', 'Assigned to Office', 'In Progress', 'Resolved', 'Rejected'];
+        let request = 0;
+
+        // A 'YYYY-MM-DD' is a calendar day: build it from its parts so the
+        // browser's timezone can never shift it.
+        function day(iso) {
+            if (!iso) return '';
+            const [y, m, d] = iso.split('-').map(Number);
+            return Utils.shortDate(new Date(y, m - 1, d));
+        }
+        const pct = (n, total) => total ? Math.round(n / total * 100) + '%' : '0%';
+
+        function table(head, rows, cls = '') {
+            return `<table class="${cls}"><thead><tr>${head.map(h => `<th scope="col" class="${h[1] || ''}">${h[0]}</th>`).join('')}</tr></thead><tbody>` +
+                (rows.map(r => `<tr>${r.map((c, i) => `<td class="${head[i][1] || ''}">${c}</td>`).join('')}</tr>`).join('') ||
+                    `<tr><td colspan="${head.length}">None</td></tr>`) + '</tbody></table>';
+        }
+
+        function render(d) {
+            const num = 'num';
+            const filters = ['category', 'barangay', 'status'].filter(k => $(k).value).map(k => `${k[0].toUpperCase() + k.slice(1)}: ${$(k).value}`);
+            const counted = (title, list) => `<div><h3>${title}</h3>${table([['', ''], ['Reports', num], ['Share', num]],
+                list.map(x => [esc(x.name), x.count, pct(x.count, d.total)]))}</div>`;
+            const showRows = $('list').value === 'yes';
+            $('sheet').innerHTML = `
+                <div class="org">Digos City, Davao del Sur${d.office ? ' · ' + esc(OFFICES[d.office] || d.office) : ''}</div>
+                <h2>${esc(App.systemName())} Incident Summary Report</h2>
+                <div class="meta">Reports submitted from <strong>${esc(day(d.from))}</strong> to <strong>${esc(day(d.to))}</strong>
+                    ${filters.length ? '<br />' + esc(filters.join(' · ')) : ''}
+                    <br />Prepared ${esc(Utils.shortDate(d.generated_at))}, ${esc(Utils.shortTime(d.generated_at))} by ${esc(d.generated_by)}</div>
+                <h3>Summary</h3>
+                ${table([['Total reports', ''], ['Resolved', ''], ['Still open with an office', ''], ['Overdue', '']], [[
+                    d.total, d.by_status.find(s => s.name === 'Resolved').count,
+                    d.by_status.filter(s => ['Assigned to Office', 'In Progress'].includes(s.name)).reduce((n, s) => n + s.count, 0), d.overdue]])}
+                <div class="cols">${counted('By status', d.by_status)}<div>${counted('By category', d.by_category)}${counted('By concern', d.by_concern.slice(0, 12))}</div></div>
+                <h3>Office performance</h3>
+                ${table([['Office', ''], ['Open', num], ['Overdue', num], ['Resolved', num], ['Average days to resolve', num], ['Resolved on time', num]],
+                    d.offices.map(o => [esc(o.name), o.open, o.overdue, o.resolved, o.average_days ?? '—', o.on_time_percent === null ? '—' : o.on_time_percent + '%']))}
+                <div class="note">Target time from assignment: High ${d.targets.High}, Medium ${d.targets.Medium}, Low ${d.targets.Low} days. A report is overdue when it is past its target and not yet resolved.</div>
+                <h3>By barangay</h3>
+                ${table([['Barangay', ''], ['Reports', num], ['Resolved', num], ['Resolved %', num]], d.by_barangay.map(b => [esc(b.name), b.count, b.resolved, pct(b.resolved, b.count)]))}
+                ${showRows ? `<h3>List of reports</h3>${table([['Reference', ''], ['Submitted', ''], ['Concern', ''], ['Barangay', ''], ['Office', ''], ['Priority', ''], ['Status', ''], ['Due', '']],
+                    d.rows.map(r => [esc(r.reference), esc(day(r.date)), esc(r.concern), esc(r.barangay), esc(r.office || '—'), esc(r.priority), esc(r.status),
+                        r.overdue ? `<span class="late">${r.overdue} day${r.overdue === 1 ? '' : 's'} overdue</span>` : esc(day(r.due) || '—')]), 'rows')}` : ''}
+                ${showRows && d.truncated ? `<div class="note">Only the first ${d.rows.length} of ${d.total} reports are listed. Choose a shorter period to list them all.</div>` : ''}
+                <div class="sign"><div>Prepared by:<div class="line">Name and signature</div></div><div>Noted by:<div class="line">Name and signature</div></div></div>`;
+        }
+
+        async function load() {
+            const mine = ++request;
+            const params = { from: $('from').value, to: $('to').value };
+            ['category', 'barangay', 'status'].forEach(k => { if ($(k).value) params[k] = $(k).value; });
+            $('sheet').classList.add('stale');
+            $('printBtn').disabled = true;
+            try {
+                const json = await Api.get('/api/analytics/print', params);
+                if (mine !== request || json === null) return;
+                if (!json.success) throw new Error((json.errors && Object.values(json.errors)[0][0]) || json.message || 'Server error');
+                render(json.data);
+                $('sheet').classList.remove('stale');
+                $('printBtn').disabled = false;
+            } catch (e) {
+                if (mine !== request) return;
+                // Never leave an old report that does not match the filters.
+                $('sheet').classList.remove('stale');
+                $('sheet').textContent = 'The report could not be loaded: ' + (e.message || 'server error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!requireAuth()) return;
+            $('barangay').innerHTML += BARANGAYS.map(b => `<option>${esc(b)}</option>`).join('');
+            $('status').innerHTML += STATUSES.map(s => `<option>${esc(s)}</option>`).join('');
+            // Office staff only ever receive their own office's reports.
+            if (App.getRole() !== 'super_admin') $('category').closest('label').hidden = true;
+            const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const now = new Date();
+            $('to').value = iso(now);
+            $('from').value = iso(new Date(now.getFullYear(), now.getMonth() - 1, now.getDate() + 1));
+            $('form').addEventListener('submit', e => { e.preventDefault(); load(); });
+            ['from', 'to', 'category', 'barangay', 'status'].forEach(id => $(id).addEventListener('change', () => { $('printBtn').disabled = true; $('sheet').classList.add('stale'); }));
+            $('list').addEventListener('change', load);
+            $('printBtn').addEventListener('click', () => window.print());
+            load();
+        });
+    </script>
+</body>
+
+</html>

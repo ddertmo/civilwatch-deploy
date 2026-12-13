@@ -1,0 +1,1374 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('/css/variables.css');
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html {
+    font-size: 14px;
+    scroll-behavior: smooth;
+}
+
+body {
+    font-family: var(--font-family);
+    background: var(--gray-50);
+    color: var(--gray-800);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+    text-decoration: none;
+    color: inherit;
+}
+
+button {
+    font-family: var(--font-family);
+    cursor: pointer;
+    border: none;
+    outline: none;
+}
+
+input,
+select,
+textarea {
+    font-family: var(--font-family);
+    outline: none;
+}
+
+img {
+    max-width: 100%;
+    display: block;
+}
+
+ul,
+ol {
+    list-style: none;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--gray-300);
+    border-radius: var(--radius-full);
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--gray-400);
+}
+
+/* Utility Classes */
+.hidden {
+    display: none !important;
+}
+
+.flex {
+    display: flex;
+}
+
+.flex-col {
+    flex-direction: column;
+}
+
+.items-center {
+    align-items: center;
+}
+
+.justify-between {
+    justify-content: space-between;
+}
+
+.gap-1 {
+    gap: 6px;
+}
+
+.gap-2 {
+    gap: 10px;
+}
+
+.gap-3 {
+    gap: 14px;
+}
+
+.gap-4 {
+    gap: 20px;
+}
+
+.w-full {
+    width: 100%;
+}
+
+.text-sm {
+    font-size: var(--font-size-sm);
+}
+
+.text-xs {
+    font-size: var(--font-size-xs);
+}
+
+.text-muted {
+    color: var(--gray-500);
+}
+
+.font-medium {
+    font-weight: 500;
+}
+
+.font-semibold {
+    font-weight: 600;
+}
+
+.font-bold {
+    font-weight: 700;
+}
+
+.truncate {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mt-1 {
+    margin-top: 6px;
+}
+
+.mt-2 {
+    margin-top: 12px;
+}
+
+.mt-3 {
+    margin-top: 18px;
+}
+
+.mt-4 {
+    margin-top: 24px;
+}
+
+/* Page transition */
+.page-content {
+    animation: fadeIn 0.25s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Toast */
+.toast-container {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.toast {
+    background: var(--gray-800);
+    color: var(--on-accent);
+    padding: 12px 18px;
+    border-radius: var(--radius-md);
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    animation: slideUp 0.3s ease;
+    min-width: 260px;
+}
+
+.toast.success {
+    border-left: 4px solid var(--status-resolved);
+}
+
+.toast.error {
+    border-left: 4px solid #EF4444;
+}
+
+.toast.info {
+    border-left: 4px solid var(--primary);
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(16px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Overlay */
+.overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.4);
+    z-index: 900;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+.overlay.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+/* Modal */
+.modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.modal.active {
+    opacity: 1;
+    pointer-events: all;
+}
+
+.modal-box {
+    background: var(--white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 28px;
+    width: 100%;
+    max-width: 480px;
+    transform: scale(0.96);
+    transition: transform 0.2s ease;
+}
+
+.modal.active .modal-box {
+    transform: scale(1);
+}
+
+.modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+}
+
+.modal-title {
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    color: var(--gray-900);
+}
+
+.modal-close {
+    background: none;
+    width: 32px;
+    height: 32px;
+    border-radius: var(--radius-full);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--gray-500);
+    transition: var(--transition);
+    font-size: 18px;
+}
+
+.modal-close:hover {
+    background: var(--gray-100);
+    color: var(--gray-800);
+}
+
+/* ════════════════════════════════════════════
+   DARK MODE OVERRIDES
+   ════════════════════════════════════════════ */
+[data-theme="dark"] body {
+    background: var(--gray-50);
+    color: var(--gray-800);
+}
+
+/* Navbar */
+[data-theme="dark"] .navbar {
+    background: #1E2330;
+    border-bottom-color: var(--gray-200);
+}
+
+[data-theme="dark"] .navbar-search input {
+    background: var(--gray-100);
+    color: var(--gray-800);
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .navbar-search input:focus {
+    background: var(--gray-100);
+}
+
+[data-theme="dark"] .navbar-toggle,
+[data-theme="dark"] .navbar-icon-btn {
+    color: var(--gray-600);
+}
+
+[data-theme="dark"] .navbar-toggle:hover,
+[data-theme="dark"] .navbar-icon-btn:hover {
+    background: var(--gray-100);
+    color: var(--gray-800);
+}
+
+[data-theme="dark"] .navbar-profile:hover {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .navbar-profile-name {
+    color: var(--gray-800);
+}
+
+[data-theme="dark"] .navbar-profile-role {
+    color: var(--gray-500);
+}
+
+[data-theme="dark"] .notif-badge {
+    border-color: #1E2330;
+}
+
+/* Cards */
+[data-theme="dark"] .card,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .overview-card,
+[data-theme="dark"] .info-card,
+[data-theme="dark"] .chart-card,
+[data-theme="dark"] .action-panel,
+[data-theme="dark"] .map-detail-panel {
+    background: #1E2330;
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .info-card-tip {
+    background: rgba(77, 142, 255, 0.1);
+    border-color: rgba(77, 142, 255, 0.25);
+}
+
+[data-theme="dark"] .info-card-warn {
+    background: rgba(245, 158, 11, 0.1);
+    border-color: rgba(245, 158, 11, 0.25);
+}
+
+/* Tables */
+[data-theme="dark"] .data-table thead tr {
+    background: var(--gray-100);
+}
+
+[data-theme="dark"] .data-table th {
+    color: var(--gray-500);
+}
+
+[data-theme="dark"] .data-table tbody tr {
+    border-bottom-color: var(--gray-200);
+}
+
+[data-theme="dark"] .data-table tbody tr:hover {
+    background: var(--gray-100);
+}
+
+[data-theme="dark"] .data-table td {
+    color: var(--gray-700);
+}
+
+[data-theme="dark"] .table-container {
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .table-footer {
+    background: #1E2330;
+    border-top-color: var(--gray-200);
+}
+
+/* Inputs */
+[data-theme="dark"] .search-input,
+[data-theme="dark"] .filter-select,
+[data-theme="dark"] .form-input,
+[data-theme="dark"] .form-textarea,
+[data-theme="dark"] .form-select,
+[data-theme="dark"] .per-page-select,
+[data-theme="dark"] .other-office-select {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+    color: var(--gray-800);
+}
+
+[data-theme="dark"] .other-office-wrap {
+    border-color: var(--gray-200);
+    background: var(--gray-100);
+}
+
+[data-theme="dark"] .other-office-prefix {
+    background: var(--gray-200);
+    border-right-color: var(--gray-300);
+}
+
+/* Buttons */
+[data-theme="dark"] .btn-secondary {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+    color: var(--gray-700);
+}
+
+[data-theme="dark"] .btn-secondary:hover {
+    background: var(--gray-200);
+}
+
+[data-theme="dark"] .btn-icon {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+    color: var(--gray-600);
+}
+
+[data-theme="dark"] .page-btn {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+    color: var(--gray-700);
+}
+
+[data-theme="dark"] .page-btn:hover {
+    background: var(--gray-200);
+}
+
+/* Badges */
+[data-theme="dark"] .badge-infra {
+    background: rgba(77, 142, 255, 0.15);
+    color: #7DB3FF;
+    border-color: rgba(77, 142, 255, 0.25);
+}
+
+[data-theme="dark"] .badge-env {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34D399;
+    border-color: rgba(16, 185, 129, 0.25);
+}
+
+[data-theme="dark"] .badge-validation,
+[data-theme="dark"] .badge-pending {
+    background: rgba(245, 158, 11, 0.15);
+    color: #FCD34D;
+    border-color: rgba(245, 158, 11, 0.25);
+}
+
+[data-theme="dark"] .badge-assigned {
+    background: rgba(77, 142, 255, 0.15);
+    color: #7DB3FF;
+    border-color: rgba(77, 142, 255, 0.25);
+}
+
+[data-theme="dark"] .badge-inprogress {
+    background: rgba(77, 142, 255, 0.15);
+    color: #93C5FD;
+    border-color: rgba(77, 142, 255, 0.25);
+}
+
+[data-theme="dark"] .badge-resolved {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34D399;
+    border-color: rgba(16, 185, 129, 0.25);
+}
+
+/* Badges that had no dark version (kept light pastel fills + dark text). */
+[data-theme="dark"] .badge-approved {
+    background: var(--status-approved-bg);
+    color: var(--status-approved);
+    border-color: var(--status-approved-border);
+}
+
+[data-theme="dark"] .badge-rejected,
+[data-theme="dark"] .badge-high {
+    background: rgba(239, 68, 68, 0.15);
+    color: #FCA5A5;
+    border-color: rgba(239, 68, 68, 0.3);
+}
+
+
+[data-theme="dark"] .badge-submitted {
+    background: var(--gray-100);
+    color: var(--gray-700);
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .badge-low {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34D399;
+    border-color: rgba(16, 185, 129, 0.25);
+}
+
+[data-theme="dark"] .badge-medium {
+    background: rgba(245, 158, 11, 0.15);
+    color: #FCD34D;
+    border-color: rgba(245, 158, 11, 0.25);
+}
+
+/* Report-detail layout (.rd-*) used by report-details.html,
+   monitoring-report-details.html and the detail view in monitoring.html.
+   Their page styles hard-code white cards; only one of the three pages had
+   dark overrides, so they live here now for all three. */
+[data-theme="dark"] .rd-page { background: var(--gray-50); }
+[data-theme="dark"] .rd-title { color: var(--gray-900); }
+[data-theme="dark"] .rd-meta { color: var(--gray-500); }
+[data-theme="dark"] .rd-badge--blue { background: var(--status-assigned-bg); color: var(--primary); border-color: var(--status-assigned-border); }
+[data-theme="dark"] .rd-card { background: var(--white); border-color: var(--gray-200); box-shadow: var(--shadow-sm); }
+[data-theme="dark"] .rd-card h2 { color: var(--gray-900); }
+[data-theme="dark"] .rd-card p { color: var(--gray-500); }
+[data-theme="dark"] .rd-summary-icon { background: var(--status-assigned-bg); color: var(--primary); }
+[data-theme="dark"] .rd-summary-label { color: var(--gray-500); }
+[data-theme="dark"] .rd-summary-value { color: var(--gray-900); }
+[data-theme="dark"] .rd-map-note { color: var(--gray-500); }
+[data-theme="dark"] .rd-dot { background: var(--white); }
+[data-theme="dark"] .rd-status-option { background: var(--white); }
+[data-theme="dark"] .rd-status-option.selected { border-color: var(--primary); background: var(--status-assigned-bg); }
+[data-theme="dark"] .rd-status-option.current { border-color: var(--gray-400); background: var(--gray-100); }
+[data-theme="dark"] .rd-status-option:focus-within { border-color: var(--primary); }
+[data-theme="dark"] .rd-status-title { color: var(--gray-900); }
+[data-theme="dark"] .rd-status-desc { color: var(--gray-500); }
+[data-theme="dark"] .rd-info-name { color: var(--gray-900); }
+[data-theme="dark"] .rd-quick-label { color: var(--gray-500); }
+[data-theme="dark"] .rd-quick-value { color: var(--gray-900); }
+
+/* Blue fills carrying white text. Dark mode lightens --primary to #4D8EFF so
+   blue LINKS stay readable on dark cards, but white text on that lighter blue
+   is only 3.2:1. Fills use --primary-dark (#2B6FE8, 4.6:1) instead. */
+[data-theme="dark"] .btn-primary,
+[data-theme="dark"] .toggle-btn.active,
+[data-theme="dark"] .chip.active,
+[data-theme="dark"] .navbar-avatar {
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+}
+
+[data-theme="dark"] .btn-primary:hover:not(:disabled) {
+    background: var(--primary-hover, var(--primary-dark));
+    border-color: var(--primary-hover, var(--primary-dark));
+}
+
+/* Dashboard quick action — notifications icon used a fixed light purple. */
+[data-theme="dark"] .qa-notif .quick-action-icon {
+    background: rgba(167, 139, 250, 0.15);
+    color: #C4B5FD;
+}
+
+/* Office cards (assign page) */
+[data-theme="dark"] .office-card-ref {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .office-card-ref:hover,
+[data-theme="dark"] .office-card-ref.selected {
+    background: rgba(77, 142, 255, 0.12);
+    border-color: var(--primary);
+}
+
+[data-theme="dark"] .priority-pill {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+    color: var(--gray-600);
+}
+
+/* Priority active dark overrides */
+[data-theme="dark"] .priority-pill.active[data-p="low"] {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34D399;
+    border-color: var(--acc-green);
+}
+
+[data-theme="dark"] .priority-pill.active[data-p="medium"] {
+    background: rgba(245, 158, 11, 0.15);
+    color: #FCD34D;
+    border-color: var(--acc-amber);
+}
+
+[data-theme="dark"] .priority-pill.active[data-p="high"] {
+    background: rgba(239, 68, 68, 0.15);
+    color: #FCA5A5;
+    border-color: #EF4444;
+}
+
+/* Notification panel */
+[data-theme="dark"] .notif-panel {
+    background: #1E2330;
+    border-left-color: var(--gray-200);
+}
+
+[data-theme="dark"] .notif-panel-header {
+    background: #1E2330;
+    border-bottom-color: var(--gray-200);
+}
+
+[data-theme="dark"] .notif-panel-footer {
+    background: #1E2330;
+    border-top-color: var(--gray-200);
+}
+
+[data-theme="dark"] .notif-panel-title {
+    color: var(--gray-900);
+}
+
+[data-theme="dark"] .notif-item {
+    border-bottom-color: var(--gray-200);
+}
+
+[data-theme="dark"] .notif-item:hover {
+    background: var(--gray-100);
+}
+
+[data-theme="dark"] .notif-item.unread {
+    background: rgba(77, 142, 255, 0.08);
+}
+
+[data-theme="dark"] .notif-item.unread:hover {
+    background: rgba(77, 142, 255, 0.14);
+}
+
+[data-theme="dark"] .notif-title {
+    color: var(--gray-900);
+}
+
+[data-theme="dark"] .notif-close {
+    background: var(--gray-100);
+    color: var(--gray-600);
+}
+
+[data-theme="dark"] .notif-close:hover {
+    background: var(--gray-200);
+    color: var(--gray-800);
+}
+
+[data-theme="dark"] .notif-mark-read {
+    background: rgba(77, 142, 255, 0.12);
+    border-color: rgba(77, 142, 255, 0.25);
+}
+
+[data-theme="dark"] .unread-dot {
+    border-color: #1E2330;
+}
+
+[data-theme="dark"] .notif-view-all {
+    background: rgba(77, 142, 255, 0.1);
+    border-color: rgba(77, 142, 255, 0.25);
+}
+
+/* Stat icons */
+[data-theme="dark"] .stat-icon.pending {
+    background: rgba(245, 158, 11, 0.15);
+}
+
+[data-theme="dark"] .stat-icon.assigned {
+    background: rgba(77, 142, 255, 0.15);
+}
+
+[data-theme="dark"] .stat-icon.progress {
+    background: rgba(77, 142, 255, 0.15);
+}
+
+[data-theme="dark"] .stat-icon.resolved {
+    background: rgba(16, 185, 129, 0.15);
+}
+
+[data-theme="dark"] .stat-icon.total {
+    background: rgba(77, 142, 255, 0.15);
+}
+
+[data-theme="dark"] .stat-label {
+    color: var(--gray-500);
+}
+
+/* Tab bar */
+[data-theme="dark"] .tab-bar {
+    border-bottom-color: var(--gray-200);
+}
+
+[data-theme="dark"] .tab-btn {
+    color: var(--gray-500);
+}
+
+[data-theme="dark"] .tab-btn:hover {
+    color: var(--gray-800);
+}
+
+[data-theme="dark"] .tab-btn.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+}
+
+/* Map */
+[data-theme="dark"] .map-legend {
+    background: #1E2330;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+}
+
+[data-theme="dark"] .map-detail-header {
+    border-bottom-color: var(--gray-200);
+}
+
+[data-theme="dark"] .map-detail-footer {
+    border-top-color: var(--gray-200);
+}
+
+[data-theme="dark"] .map-detail-row {
+    border-bottom-color: var(--gray-200);
+}
+
+/* Report summary card */
+[data-theme="dark"] .report-summary-card {
+    background: #1E2330;
+    border-color: var(--gray-200);
+}
+
+/* Activity */
+[data-theme="dark"] .activity-item {
+    border-bottom-color: var(--gray-200);
+}
+
+/* Quick action */
+[data-theme="dark"] .quick-action-btn {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .quick-action-btn:hover {
+    background: rgba(77, 142, 255, 0.1);
+    border-color: var(--primary);
+}
+
+[data-theme="dark"] .quick-action-label {
+    color: var(--gray-700);
+}
+
+/* Overview cards */
+[data-theme="dark"] .overview-card {
+    background: #1E2330;
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .overview-icon.all {
+    background: rgba(77, 142, 255, 0.15);
+}
+
+[data-theme="dark"] .overview-icon.assigned {
+    background: rgba(77, 142, 255, 0.15);
+}
+
+[data-theme="dark"] .overview-icon.progress {
+    background: rgba(77, 142, 255, 0.15);
+}
+
+[data-theme="dark"] .overview-icon.resolved {
+    background: rgba(16, 185, 129, 0.15);
+}
+
+[data-theme="dark"] .overview-icon.pending {
+    background: rgba(245, 158, 11, 0.15);
+}
+
+[data-theme="dark"] .overview-icon.rejected,
+[data-theme="dark"] .stat-icon.rejected {
+    background: rgba(239, 68, 68, 0.15);
+    color: #FCA5A5;
+}
+
+/* Filter chips */
+[data-theme="dark"] .chip {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+    color: var(--gray-600);
+}
+
+[data-theme="dark"] .chip.active {
+    /* --primary-dark, not --primary: white text needs the deeper blue (4.6:1). */
+    background: var(--primary-dark);
+    border-color: var(--primary-dark);
+    color: white;
+}
+
+/* Dividers */
+[data-theme="dark"] .divider {
+    background: var(--gray-200);
+}
+
+/* Ref-id badge */
+[data-theme="dark"] .ref-id {
+    background: rgba(77, 142, 255, 0.15);
+    color: #7DB3FF;
+}
+
+/* Toggle group */
+[data-theme="dark"] .toggle-group {
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .toggle-btn {
+    background: var(--gray-100);
+    color: var(--gray-600);
+}
+
+[data-theme="dark"] .toggle-btn:hover {
+    background: var(--gray-200);
+}
+
+[data-theme="dark"] .toggle-btn.active {
+    /* --primary-dark, not --primary: white text needs the deeper blue (4.6:1). */
+    background: var(--primary-dark);
+    color: white;
+}
+
+/* Analytics note */
+[data-theme="dark"] .analytics-note {
+    background: rgba(77, 142, 255, 0.1);
+    border-color: rgba(77, 142, 255, 0.25);
+}
+
+/* Modals */
+[data-theme="dark"] .modal-box {
+    background: #1E2330;
+    border: 1px solid var(--gray-200);
+}
+
+[data-theme="dark"] .modal-title {
+    color: var(--gray-900);
+}
+
+[data-theme="dark"] .modal-close {
+    color: var(--gray-500);
+}
+
+[data-theme="dark"] .modal-close:hover {
+    background: var(--gray-100);
+    color: var(--gray-800);
+}
+
+/* Status option (monitoring modal) */
+[data-theme="dark"] .status-option {
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .status-option:hover,
+[data-theme="dark"] .status-option.selected {
+    border-color: var(--primary);
+    background: rgba(77, 142, 255, 0.12);
+}
+
+/* Right info cards (assign page) */
+[data-theme="dark"] .right-card {
+    background: #1E2330;
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .right-card-tip {
+    background: rgba(77, 142, 255, 0.08);
+    border-color: rgba(77, 142, 255, 0.2);
+}
+
+[data-theme="dark"] .right-card-warn {
+    background: rgba(245, 158, 11, 0.08);
+    border-color: rgba(245, 158, 11, 0.2);
+}
+
+/* Date filter */
+[data-theme="dark"] .date-filter {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+    color: var(--gray-700);
+}
+
+/* Resolved stat cards */
+[data-theme="dark"] .resolved-stat,
+[data-theme="dark"] .pending-stat-card {
+    background: #1E2330;
+    border-color: var(--gray-200);
+}
+
+/* Timeline */
+[data-theme="dark"] .timeline-dot {
+    background: #1E2330;
+    border-color: var(--gray-300);
+}
+
+[data-theme="dark"] .timeline-dot.done {
+    background: var(--primary);
+    border-color: var(--primary);
+}
+
+[data-theme="dark"] .timeline-connector {
+    background: var(--gray-200);
+}
+
+[data-theme="dark"] .timeline-connector.done {
+    background: var(--primary);
+}
+
+[data-theme="dark"] .desc-box {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+}
+
+[data-theme="dark"] .reporter-card {
+    background: var(--gray-100);
+    border-color: var(--gray-200);
+}
+
+/* Dark scrollbar */
+[data-theme="dark"] ::-webkit-scrollbar-thumb {
+    background: var(--gray-300);
+}
+
+/* Toast in dark mode */
+[data-theme="dark"] .toast {
+    background: #0F172A;
+}
+
+/* Prevent flash of wrong theme on load */
+html {
+    color-scheme: light;
+}
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   CwModal — Loading / Success / Error modal
+   ════════════════════════════════════════════════════════════ */
+
+#cwModalShell {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9990;
+}
+
+#cwModalShell.cw-modal--active {
+    display: block;
+}
+
+.cw-modal-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.48);
+    animation: cwFadeIn 0.18s ease;
+}
+
+.cw-modal-wrap {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    pointer-events: none;
+}
+
+/* ── Box shell ────────────────────────────────────────────── */
+.cw-modal-box {
+    background: var(--white, #fff);
+    border-radius: 20px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.18);
+    padding: 36px 32px 28px;
+    width: 100%;
+    max-width: 400px;
+    text-align: center;
+    pointer-events: all;
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.cw-modal-box.cw-modal-box--visible {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+}
+
+/* ── Icon wrapper ─────────────────────────────────────────── */
+.cw-modal-icon-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    margin: 0 auto 20px;
+}
+
+.cw-modal-box--loading .cw-modal-icon-wrap {
+    background: #EFF6FF;
+}
+
+.cw-modal-box--success .cw-modal-icon-wrap {
+    background: #F0FDF4;
+}
+
+.cw-modal-box--error .cw-modal-icon-wrap {
+    background: #FEF2F2;
+}
+
+/* ── Spinner (loading) ────────────────────────────────────── */
+.cw-modal-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3.5px solid #BFDBFE;
+    border-top-color: #2563EB;
+    border-radius: 50%;
+    animation: cwSpin 0.75s linear infinite;
+}
+
+/* ── Icon (success / error) ───────────────────────────────── */
+.cw-modal-icon {
+    font-size: 38px;
+    font-variation-settings: 'FILL'1;
+}
+
+.cw-modal-icon--success {
+    color: #16A34A;
+}
+
+.cw-modal-icon--error {
+    color: #DC2626;
+}
+
+/* ── Text ─────────────────────────────────────────────────── */
+.cw-modal-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--gray-900, #0F172A);
+    margin-bottom: 8px;
+    line-height: 1.3;
+}
+
+.cw-modal-message {
+    font-size: 13px;
+    color: var(--gray-500, #64748B);
+    line-height: 1.6;
+    margin-bottom: 0;
+}
+
+/* ── Action button ────────────────────────────────────────── */
+.cw-modal-actions {
+    margin-top: 24px;
+}
+
+.cw-modal-btn {
+    width: 100%;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    font-family: var(--font-family, 'Inter', sans-serif);
+    border: none;
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.12s ease;
+}
+
+.cw-modal-btn:hover {
+    opacity: 0.88;
+    transform: translateY(-1px);
+}
+
+.cw-modal-btn:active {
+    transform: translateY(0);
+}
+
+.cw-modal-btn--success {
+    background: #16A34A;
+    color: #fff;
+}
+
+.cw-modal-btn--error {
+    background: #DC2626;
+    color: #fff;
+}
+
+/* ── Keyframes ────────────────────────────────────────────── */
+@keyframes cwSpin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@keyframes cwFadeIn {
+    from {
+        opacity: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+/* ── Dark mode overrides ──────────────────────────────────── */
+[data-theme="dark"] .cw-modal-box {
+    background: #1E2330;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="dark"] .cw-modal-title {
+    color: #F1F5F9;
+}
+
+[data-theme="dark"] .cw-modal-message {
+    color: #94A3B8;
+}
+
+[data-theme="dark"] .cw-modal-box--loading .cw-modal-icon-wrap {
+    background: rgba(37, 99, 235, 0.15);
+}
+
+[data-theme="dark"] .cw-modal-box--success .cw-modal-icon-wrap {
+    background: rgba(22, 163, 74, 0.15);
+}
+
+[data-theme="dark"] .cw-modal-box--error .cw-modal-icon-wrap {
+    background: rgba(220, 38, 38, 0.15);
+}
+
+[data-theme="dark"] .cw-modal-spinner {
+    border-color: rgba(37, 99, 235, 0.25);
+    border-top-color: #3B82F6;
+}
+
+
+/* ════════════════════════════════════════════════════════════
+   Skeleton loader
+   ════════════════════════════════════════════════════════════ */
+
+/* Base shimmer block */
+.sk-box {
+    display: inline-block;
+    background: linear-gradient(90deg,
+            #E2E8F0 25%,
+            #F1F5F9 50%,
+            #E2E8F0 75%);
+    background-size: 200% 100%;
+    animation: skShimmer 1.4s ease-in-out infinite;
+    border-radius: 6px;
+    vertical-align: middle;
+}
+
+/* Full-width block (default for table cells, text lines) */
+.sk-cell {
+    padding: 4px 0;
+}
+
+.sk-cell .sk-box {
+    display: block;
+}
+
+/* Skeleton table row */
+.sk-row td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--gray-100, #F1F5F9);
+}
+
+/* Skeleton stat card */
+.sk-card {
+    background: var(--white, #fff);
+    border-radius: 12px;
+    padding: 20px;
+    border: 1px solid var(--gray-100, #F1F5F9);
+}
+
+/* Shimmer keyframe */
+@keyframes skShimmer {
+    0% {
+        background-position: 200% 0;
+    }
+
+    100% {
+        background-position: -200% 0;
+    }
+}
+
+/* Dark mode skeletons */
+[data-theme="dark"] .sk-box {
+    background: linear-gradient(90deg,
+            #2A3147 25%,
+            #323A52 50%,
+            #2A3147 75%);
+    background-size: 200% 100%;
+    animation: skShimmer 1.4s ease-in-out infinite;
+}
+
+[data-theme="dark"] .sk-row td {
+    border-bottom-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme="dark"] .sk-card {
+    background: #1E2330;
+    border-color: rgba(255, 255, 255, 0.06);
+}
+
+/* ════════════════════════════════════════════════════════════════════
+   CEO / CENRO office pages — role-specific theme
+   data-role is set on <html> by the early <head> script (cw-theme-early)
+   from the signed-in role, before first paint.
+   ════════════════════════════════════════════════════════════════════ */
+
+/* CEO: override all primary/sidebar tokens to brick red so the sidebar,
+   navbar avatar, buttons, chips and links all pick up the red theme
+   automatically without touching each component's CSS. */
+[data-role="ceo"] {
+    --primary:        #C0392B;
+    --primary-dark:   #922B21;
+    --primary-light:  #FFF1F0;
+    --primary-hover:  #A93226;
+    --sidebar-bg:     #7B241C;
+    --sidebar-active: rgba(255, 255, 255, 0.18);
+    --sidebar-hover:  rgba(255, 255, 255, 0.10);
+}
+
+/* Office palette. --office-color is used for TEXT on dark cards (brighter);
+   --office-fill for fills that carry white text (deeper, ≥4.5:1). */
+[data-theme="dark"][data-role="ceo"] {
+    --primary:        #FC8181;
+    --primary-dark:   #EF4444;
+    --primary-light:  rgba(220, 38, 38, 0.12);
+    --sidebar-bg:     #3B0F0A;
+    --office-color:   #FC8181;
+    --office-light:   rgba(220, 38, 38, 0.14);
+    --office-fill:    #B91C1C;
+}
+
+[data-theme="dark"][data-role="cenro"] {
+    --office-color: #34D399;
+    --office-light: rgba(16, 185, 129, 0.15);
+    --office-fill:  #047857;
+}
+
+/* Tinted tiles / pills / badges: translucent tint + bright foreground. */
+[data-theme="dark"] .office-stat-icon.assigned {
+    background: var(--office-light);
+    color: var(--office-color);
+}
+
+[data-theme="dark"] .office-stat-icon.progress,
+[data-theme="dark"] .active-stat-icon.inprogress,
+[data-theme="dark"] .status-pill.inprogress,
+[data-theme="dark"] .summary-icon.progress {
+    background: rgba(77, 142, 255, 0.15);
+    color: #93C5FD;
+}
+
+[data-theme="dark"] .office-stat-icon.resolution,
+[data-theme="dark"] .active-stat-icon.resolution,
+[data-theme="dark"] .status-pill.resolution,
+[data-theme="dark"] .priority-badge.medium {
+    background: rgba(245, 158, 11, 0.15);
+    color: #FCD34D;
+}
+
+[data-theme="dark"] .office-stat-icon.resolved,
+[data-theme="dark"] .summary-icon.resolved,
+[data-theme="dark"] .priority-badge.low,
+[data-theme="dark"] .resolved-badge,
+[data-theme="dark"] .modal-icon-wrap {
+    background: rgba(16, 185, 129, 0.15);
+    color: #34D399;
+}
+
+[data-theme="dark"] .success-banner {
+    background: rgba(16, 185, 129, 0.12);
+    border-color: rgba(16, 185, 129, 0.35);
+    color: #6EE7B7;
+}
+
+[data-theme="dark"] .summary-icon.rate {
+    background: rgba(167, 139, 250, 0.15);
+    color: #C4B5FD;
+}
+
+[data-theme="dark"] .priority-badge.high {
+    background: rgba(239, 68, 68, 0.15);
+    color: #FCA5A5;
+}
+
+/* Inline pastel backgrounds written straight into style="" by the office
+   page scripts (e.g. the statusBg map: 'In Progress': '#FFF7ED'). Matched by
+   colour value; !important because inline styles otherwise win. */
+[data-theme="dark"] [style*="#FFF7ED" i] { background-color: rgba(77, 142, 255, 0.15) !important; color: #93C5FD !important; }
+[data-theme="dark"] [style*="#FFFBEB" i],
+[data-theme="dark"] [style*="#FEF3C7" i] { background-color: rgba(245, 158, 11, 0.15) !important; color: #FCD34D !important; }
+[data-theme="dark"] [style*="#ECFDF5" i],
+[data-theme="dark"] [style*="#D1FAE5" i] { background-color: rgba(16, 185, 129, 0.15) !important; color: #34D399 !important; }
+[data-theme="dark"] [style*="#EFF6FF" i],
+[data-theme="dark"] [style*="#DBEAFE" i] { background-color: rgba(220, 38, 38, 0.15) !important; color: #FC8181 !important; }
+[data-theme="dark"] [style*="#F3E8FF" i] { background-color: rgba(167, 139, 250, 0.15) !important; color: #C4B5FD !important; }
+[data-theme="dark"] [style*="#FEF2F2" i],
+[data-theme="dark"] [style*="#FEE2E2" i] { background-color: rgba(239, 68, 68, 0.15) !important; color: #FCA5A5 !important; }
+
+/* Icons inside those inline pastel tiles often carry their own inline dark
+   colour (e.g. color:#1A56DB on a #EFF6FF tile); take the tile's bright one. */
+[data-theme="dark"] :is([style*="#FFF7ED" i], [style*="#FFFBEB" i], [style*="#FEF3C7" i], [style*="#ECFDF5" i], [style*="#D1FAE5" i], [style*="#EFF6FF" i], [style*="#DBEAFE" i], [style*="#F3E8FF" i], [style*="#FEF2F2" i], [style*="#FEE2E2" i]) .material-symbols-outlined {
+    color: inherit !important;
+}
+
+/* Green action buttons styled inline (background:var(--acc-green) — "Confirm Resolve",
+   CENRO "Save Update"): white text on that green is 2.5:1. Deeper green in
+   dark mode (#047857, 5.5:1). */
+[data-theme="dark"] .btn[style*="background:var(--acc-green)" i] {
+    background: #047857 !important;
+    border-color: #047857 !important;
+}
+
+/* Neutral light-grey pills written inline (e.g. the "Unavailable" status
+   badge, background:#F3F4F6; color:#6B7280). */
+[data-theme="dark"] [style*="background:#F3F4F6" i],
+[data-theme="dark"] [style*="background:#F9FAFB" i] {
+    background-color: var(--gray-100) !important;
+    color: var(--gray-700) !important;
+}
+
+/* ── Change 152: dark-mode readability ─────────────────────────
+   Assign Office: the "Recommended Office Guide" cards and the Tip /
+   Reminder boxes kept their light pastel backgrounds, so their near-white
+   titles were 1.0-1.1:1 (invisible). Status circles with a white icon and
+   empty note boxes' hint text were also too faint. */
+[data-theme="dark"] .ao-guide-item.infra,
+[data-theme="dark"] .af-info-card.tip { background: rgba(77,142,255,0.12); border-color: rgba(77,142,255,0.3); }
+[data-theme="dark"] .ao-guide-item.env { background: rgba(16,185,129,0.12); }
+[data-theme="dark"] .af-info-card.warn { background: rgba(245,158,11,0.12); border-color: rgba(245,158,11,0.3); }
+[data-theme="dark"] .ao-guide-icon.infra,
+[data-theme="dark"] .af-info-icon.tip,
+[data-theme="dark"] .af-info-icon.why { background: rgba(77,142,255,0.2); }
+[data-theme="dark"] .ao-guide-icon.env { background: rgba(16,185,129,0.2); }
+[data-theme="dark"] .af-info-icon.warn { background: rgba(245,158,11,0.2); }
+[data-theme="dark"] .ao-guide-icon.infra .material-symbols-outlined,
+[data-theme="dark"] .af-info-icon.tip .material-symbols-outlined,
+[data-theme="dark"] .af-info-icon.why .material-symbols-outlined { color: var(--primary); }
+[data-theme="dark"] .ao-guide-icon.env .material-symbols-outlined { color: var(--acc-green); }
+[data-theme="dark"] .af-info-icon.warn .material-symbols-outlined { color: var(--acc-amber); }
+[data-theme="dark"] .rd-status-icon--amber { background: #B45309; }
+[data-theme="dark"] .rd-status-icon--green { background: #047857; }
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder { color: var(--gray-500); opacity: 1; }

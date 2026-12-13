@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var role = localStorage.getItem('cw_role');
+        if (!role) {
+            window.location.replace('index.html');
+        } else if (role !== 'super_admin') {
+            window.location.replace(role === 'ceo' ? 'offices/ceo/dashboard.html' : 'offices/cenro/dashboard.html');
+        }
+    })();
+</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pending Reports — CIVILWATCH Admin</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/cards.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/tables.css" />
+    <link rel="stylesheet" href="/css/badges.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <style>
+        .pending-stat-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 22px;
+            flex-wrap: wrap;
+        }
+        .pending-stat-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 18px 22px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            flex: 1;
+            min-width: 200px;
+        }
+        .pending-stat-card.overdue-card {
+            border-color: #FDE68A;
+            background: #FFFBEB;
+        }
+        [data-theme="dark"] .pending-stat-card.overdue-card {
+            background: rgba(245,158,11,0.08);
+            border-color: rgba(245,158,11,0.3);
+        }
+
+        .pending-stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-md);
+            background: var(--status-pending-bg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .pending-stat-icon .material-symbols-outlined {
+            font-size: 26px;
+            color: var(--status-pending);
+        }
+
+        .pending-stat-val {
+            font-size: 30px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .pending-stat-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-700);
+        }
+
+        .pending-stat-sub {
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+    </style>
+</head>
+
+<body data-page="pending-reports">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+
+                <!-- Header -->
+                <div class="page-header">
+                    <h1 class="page-title">Pending Reports</h1>
+                    <p class="page-subtitle">Review and validate newly submitted reports.</p>
+                </div>
+
+                <!-- Stat cards -->
+                <div class="pending-stat-row">
+                    <div class="pending-stat-card">
+                        <div class="pending-stat-icon">
+                            <span class="material-symbols-outlined">pending_actions</span>
+                        </div>
+                        <div>
+                            <div class="pending-stat-val">24</div>
+                            <div class="pending-stat-label">Pending Reports</div>
+                            <div class="pending-stat-sub">Reports awaiting validation</div>
+                        </div>
+                    </div>
+                    <div class="pending-stat-card overdue-card">
+                        <div class="pending-stat-icon" style="background:#FFFBEB;color:#B45309;">
+                            <span class="material-symbols-outlined" style="color:#B45309;">warning</span>
+                        </div>
+                        <div>
+                            <div class="pending-stat-val" id="overdueStatVal" style="color:#B45309;">0</div>
+                            <div class="pending-stat-label" style="color:#92400E;">Overdue</div>
+                            <div class="pending-stat-sub">Pending past due date</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hidden filter inputs used by JS -->
+                <div style="display:none;">
+                    <input id="fromDate" type="date" />
+                    <input id="toDate" type="date" />
+                    <span id="dateRangeText"></span>
+                </div>
+
+                <!-- Toolbar: search + category + sort only -->
+                <div class="table-toolbar" style="flex-wrap:wrap;gap:8px;">
+                    <div class="search-input-wrap" style="flex:1;min-width:200px;">
+                        <span class="material-symbols-outlined">search</span>
+                        <input type="text" class="search-input" id="searchInput" placeholder="Search by issue, location, or reporter..." aria-label="Search by issue, location, or reporter"/>
+                    </div>
+                    <select class="filter-select" id="catFilter" aria-label="Filter by category">
+                        <option value="">All Categories</option>
+                        <option value="Infrastructure">Infrastructure</option>
+                        <option value="Environment">Environmental</option>
+                    </select>
+                    <select class="filter-select" id="brgyFilter" aria-label="Filter by barangay">
+                        <option value="">All Barangays</option>
+                        <option>Aplaya</option><option>Balabag</option><option>Binaton</option>
+                        <option>Cogon</option><option>Colorado</option><option>Dawis</option>
+                        <option>Dulangan</option><option>Goma</option><option>Igpit</option>
+                        <option>Kapatagan</option><option>Kiagot</option><option>Lungag</option>
+                        <option>Mahayahay</option><option>Matti</option><option>Ruparan</option>
+                        <option>San Agustin</option><option>San Jose</option><option>San Miguel</option>
+                        <option>San Roque</option><option>Sinawilan</option><option>Soong</option>
+                        <option>Tiguman</option><option>Tres de Mayo</option>
+                        <option>Zone 1 (Pob.)</option><option>Zone 2 (Pob.)</option><option>Zone 3 (Pob.)</option>
+                    </select>
+                    <button id="sortBtn" onclick="toggleSort()" style="display:inline-flex;align-items:center;gap:6px;padding:7px 16px;border-radius:999px;border:1.5px solid var(--gray-200);background:var(--white);color:var(--gray-700);font-size:13px;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap;">
+                        <span class="material-symbols-outlined" style="font-size:16px;" id="sortIcon">arrow_downward</span>
+                        <span id="sortLabel">Newest First</span>
+                    </button>
+                </div>
+
+                <!-- Table -->
+                <div class="card">
+                    <div class="table-container" style="border:none;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>PHOTO</th>
+                                    <th>ISSUE</th>
+                                    <th>CATEGORY</th>
+                                    <th>BARANGAY</th>
+                                    <th>SUBMITTED BY</th>
+                                    <th>SUBMITTED DATE</th>
+                                    <th>ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="pendingTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer">
+                        <span class="table-showing" id="showingLabel">Showing 1 to 6 of 24 results</span>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <div class="pagination" id="pagination"></div>
+                            <select class="per-page-select" id="perPageSelect" aria-label="Rows per page">
+                                <option value="10">10 / page</option>
+                                <option value="20">20 / page</option>
+                                <option value="50">50 / page</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        // Stops data loading below when not signed in (requireAuth redirects)
+        const isAuthed = requireAuth();
+        let duplicates = {}; // report id → similar unfinished reports nearby
+
+        // ── State ────────────────────────────────────────────────────────────
+        let allReports = []; // full list from API
+        let filtered = []; // after search / filter
+        let currentPage = 1;
+        let perPage = 10;
+        let sortDir = 'desc'; // 'desc' = newest first, 'asc' = oldest first
+
+        function toggleSort() {
+            sortDir = sortDir === 'desc' ? 'asc' : 'desc';
+            document.getElementById('sortLabel').textContent = sortDir === 'desc' ? 'Newest First' : 'Oldest First';
+            document.getElementById('sortIcon').textContent = sortDir === 'desc' ? 'arrow_downward' : 'arrow_upward';
+            render();
+        }
+
+        // ── Stat counter ──────────────────────────────────────────────────────
+        // A pending report is overdue if submitted more than 1 full day ago
+        function isPendingOverdue(r) {
+            const sub = r.submittedAt || r.created_at;
+            if (!sub) return false;
+            const msPerDay = 86400000;
+            const days = Math.floor((Date.now() - new Date(sub).getTime()) / msPerDay);
+            return days >= 2; // day 0 + day 1 = not overdue; day 2+ = overdue
+        }
+
+        function updateStat(count) {
+            const el = document.querySelector('.pending-stat-val');
+            if (el) el.textContent = count;
+        }
+
+        function updateOverdueStat() {
+            const overdueCount = allReports.filter(isPendingOverdue).length;
+            const el = document.getElementById('overdueStatVal');
+            if (el) el.textContent = overdueCount;
+            const card = el && el.closest('.overdue-card');
+            if (card) card.style.borderColor = overdueCount > 0 ? '#FDE68A' : 'var(--gray-200)';
+        }
+
+        // ── Render table rows ─────────────────────────────────────────────────
+        function render() {
+            const tbody = document.getElementById('pendingTableBody');
+            // Sort by submission date
+            const sorted = filtered.slice().sort((a, b) => {
+                const da = new Date(a.submittedAt || a.created_at || 0).getTime();
+                const db = new Date(b.submittedAt || b.created_at || 0).getTime();
+                return sortDir === 'desc' ? db - da : da - db;
+            });
+            const start = (currentPage - 1) * perPage;
+            const page = sorted.slice(start, start + perPage);
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                      <td colspan="8" style="text-align:center;padding:40px 20px;color:var(--gray-500);">
+                        <span class="material-symbols-outlined" style="font-size:36px;display:block;margin-bottom:8px;">inbox</span>
+                        No pending reports found.
+                      </td>
+                    </tr>`;
+                document.getElementById('showingLabel').textContent = 'No results';
+                renderPagination();
+                return;
+            }
+
+            tbody.innerHTML = page.map(r => {
+                const citizen = r.citizen || {};
+                const name = citizen.fullName || citizen.full_name || '—';
+                const phone = citizen.phoneNumber || citizen.phone || '—';
+                const date = (r.submittedAt || r.created_at) ?
+                    Utils.shortDate(new Date(r.submittedAt || r.created_at)) :
+                    '—';
+                const time = (r.submittedAt || r.created_at) ?
+                    Utils.shortTime(new Date(r.submittedAt || r.created_at)) :
+                    '';
+                const photo = r.imageUrl || r.photo_url;
+                const photoCell = photo ?
+                    `<img class="table-photo" src="${Utils.safeUrl(photo)}" alt="${Utils.esc(r.issue || r.concern)}"
+                            onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"
+                            style="display:block"/>
+                       <div class="table-photo-placeholder" style="display:none">
+                         <span class="material-symbols-outlined">image</span>
+                       </div>` :
+                    `<div class="table-photo-placeholder">
+                         <span class="material-symbols-outlined">image</span>
+                       </div>`;
+
+                return `
+                <tr data-report-id="${Utils.esc(r.id)}" style="${isPendingOverdue(r) ? 'background:#FFFBEB;' : ''}">
+                  <td><span class="ref-id">${Utils.esc(r.referenceNumber || r.reference_number || '—')}</span>${isPendingOverdue(r) ? '<br><span style="display:inline-flex;align-items:center;gap:3px;font-size:10px;font-weight:700;background:#EF4444;color:#fff;border-radius:4px;padding:2px 6px;margin-top:3px;">OVERDUE</span>' : ''}${duplicates[r.id] ? `<br><span class="badge badge-duplicate" title="Unfinished reports of the same concern within 100 m"><span class="material-symbols-outlined">content_copy</span>${Number(duplicates[r.id])} similar nearby</span>` : ''}</td>
+                  <td>${photoCell}</td>
+                  <td>
+                    <div class="table-issue">
+                      <span class="table-issue-name">${Utils.esc(r.issue || r.concern || '—')}</span>
+                      <span class="table-issue-desc">${Utils.esc((r.description || '').substring(0, 70))}${(r.description || '').length > 70 ? '…' : ''}</span>
+                    </div>
+                  </td>
+                  <td>${Utils.categoryBadge(r.category)}</td>
+                  <td>${Utils.esc(r.barangay || '—')}</td>
+                  <td>
+                    <div class="submitter-cell">
+                      <div class="submitter-avatar"><span class="material-symbols-outlined">person</span></div>
+                      <div class="submitter-info">
+                        <span class="submitter-name">${Utils.esc(name)}</span>
+                        <span class="submitter-phone">${Utils.esc(phone)}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div style="font-size:13px;color:var(--gray-700)">${Utils.esc(date)}</div>
+                    <div style="font-size:11px;color:var(--gray-500)">${Utils.esc(time)}</div>
+                  </td>
+                  <td>
+                    <a href="report-details.html?id=${encodeURIComponent(r.id)}&from=pending" class="btn-view" onclick="sessionStorage.setItem(\'cw:lastListUrl\',window.location.href); sessionStorage.setItem(\'cw:backLabel\',\'Back to Pending Reports\'); sessionStorage.setItem(\'cw:backHref\',\'pending-reports.html\');">
+                      <span class="material-symbols-outlined">visibility</span> View
+                    </a>
+                  </td>
+                </tr>`;
+            }).join('');
+
+            const showing = `Showing ${start + 1}–${Math.min(start + perPage, sorted.length)} of ${sorted.length} results`;
+            document.getElementById('showingLabel').textContent = showing;
+            renderPagination();
+        }
+
+        // ── Pagination ────────────────────────────────────────────────────────
+        function renderPagination() {
+            const total = Math.ceil(filtered.length / perPage);
+            const pg = document.getElementById('pagination');
+            if (total <= 1) {
+                pg.innerHTML = '';
+                return;
+            }
+
+            let html = `<button class="page-btn" onclick="goPage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>
+                          <span class="material-symbols-outlined">chevron_left</span>
+                        </button>`;
+            Utils.pageNumbers(currentPage, total).forEach(i => {
+                if (!i) { html += '<span class="page-gap">…</span>'; return; }
+                html += `<button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goPage(${i})">${i}</button>`;
+            });
+            html += `<button class="page-btn" onclick="goPage(${currentPage + 1})" ${currentPage === total ? 'disabled' : ''}>
+                       <span class="material-symbols-outlined">chevron_right</span>
+                     </button>`;
+            pg.innerHTML = html;
+        }
+
+        function goPage(n) {
+            const total = Math.ceil(filtered.length / perPage);
+            if (n < 1 || n > total) return;
+            currentPage = n;
+            render();
+        }
+
+        // ── Search + filter ────────────────────────────────────────────────────
+        function applyFilter() {
+            const q = (document.getElementById('searchInput').value || '').toLowerCase();
+            const cat = document.getElementById('catFilter').value;
+            const brgy = document.getElementById('brgyFilter').value;
+            const fromVal = document.getElementById('fromDate')?.value;
+            const toVal = document.getElementById('toDate')?.value;
+            filtered = allReports.filter(r => {
+                const issue = (r.issue || r.concern || '').toLowerCase();
+                const barangay = (r.barangay || '').toLowerCase();
+                const name = ((r.citizen || {}).fullName || (r.citizen || {}).full_name || '').toLowerCase();
+                const ref = (r.referenceNumber || r.reference_number || '').toLowerCase();
+                const matchQ = !q || issue.includes(q) || barangay.includes(q) || name.includes(q) || ref.includes(q);
+                const matchCat = !cat || r.category === cat;
+                const matchBrgy = !brgy || r.barangay === brgy;
+                let matchDate = true;
+                if (fromVal || toVal) {
+                    const d = new Date(r.submittedAt || r.created_at);
+                    if (isNaN(d)) {
+                        matchDate = false;
+                    } else {
+                        const start = fromVal ? new Date(fromVal + 'T00:00:00') : null;
+                        const end = toVal ? new Date(toVal + 'T23:59:59.999') : null;
+                        if (start && d < start) matchDate = false;
+                        if (end && d > end) matchDate = false;
+                    }
+                }
+                return matchQ && matchCat && matchBrgy && matchDate;
+            });
+            const rangeText = document.getElementById('dateRangeText');
+            if (rangeText) {
+                if (!fromVal && !toVal) rangeText.textContent = 'All dates';
+                else if (fromVal && !toVal) rangeText.textContent = fromVal + ' – Latest';
+                else if (!fromVal && toVal) rangeText.textContent = 'Earliest – ' + toVal;
+                else rangeText.textContent = fromVal + ' – ' + toVal;
+            }
+            currentPage = 1;
+            render();
+        }
+
+        const doFilter = Utils.debounce(applyFilter, 250);
+        document.getElementById('searchInput').addEventListener('input', doFilter);
+        document.getElementById('catFilter').addEventListener('change', applyFilter);
+        document.getElementById('brgyFilter').addEventListener('change', applyFilter);
+        document.getElementById('fromDate')?.addEventListener('change', applyFilter);
+        document.getElementById('toDate')?.addEventListener('change', applyFilter);
+        document.getElementById('perPageSelect').addEventListener('change', function() {
+            perPage = parseInt(this.value, 10) || 10;
+            currentPage = 1;
+            render();
+        });
+
+        // ── Load from real API ─────────────────────────────────────────────────
+        async function loadPendingReports() {
+            if (!isAuthed) return;
+            // Show skeleton only on the first load (not on the 30 s refresh)
+            if (!allReports.length) {
+                Skeleton.injectTableRows('pendingTableBody', 6, 8);
+                updateStat('…');
+            }
+
+            try {
+                // Fetch Submitted + Pending Validation statuses in parallel
+                // A failure here must not hide the pending reports themselves.
+                const dupRequest = Api.get('/api/admin/citizen-reports/duplicates').catch(() => null);
+                const [submitted, pending] = await Promise.all([
+                    Utils.fetchAllReports({ status: 'Submitted' }),
+                    Utils.fetchAllReports({ status: 'Pending Validation' }),
+                ]);
+
+                // Merge, de-duplicate by id, sort newest first
+                const seen = new Set();
+                allReports = [...submitted, ...pending]
+                    .filter(r => {
+                        if (seen.has(r.id)) return false;
+                        seen.add(r.id);
+                        return r.status === 'Submitted' || r.status === 'Pending Validation';
+                    })
+                    .sort((a, b) => new Date(b.submittedAt || b.created_at) - new Date(a.submittedAt || a.created_at));
+
+                const dup = await dupRequest;
+                duplicates = (dup && dup.success && dup.data) || {};
+                updateStat(allReports.length);
+                updateOverdueStat();
+                // Re-apply the active search / filters and keep the current page
+                const prevPage = currentPage;
+                applyFilter();
+                const totalPages = Math.max(1, Math.ceil(filtered.length / perPage));
+                currentPage = Math.min(prevPage, totalPages);
+                render();
+
+            } catch (err) {
+                document.getElementById('pendingTableBody').innerHTML = `
+                    <tr>
+                      <td colspan="8" style="text-align:center;padding:40px 20px;color:var(--gray-500);">
+                        <span class="material-symbols-outlined" style="font-size:36px;display:block;margin-bottom:8px;">wifi_off</span>
+                        Could not load reports. Check your connection.
+                      </td>
+                    </tr>`;
+                updateStat('—');
+            }
+        }
+
+        // ── Auto-refresh every 30s so new reports appear without manual reload ─
+        if (isAuthed) {
+            // A fresh page load already fetches current data, so the
+            // "needs refresh" flag set by report-details after an approval /
+            // rejection is simply consumed here (no second load).
+            sessionStorage.removeItem('pending-reports-needs-refresh');
+            loadPendingReports();
+            setInterval(loadPendingReports, 30000);
+        }
+
+        // ── If restored from the back/forward cache, the script does not
+        // re-run: reload only then (e.g. after an approval in report-details).
+        window.addEventListener('pageshow', function(e) {
+            if (!e.persisted) return;
+            sessionStorage.removeItem('pending-reports-needs-refresh');
+            loadPendingReports();
+        });
+
+        // Also listen for storage changes (if user approved in another tab)
+        window.addEventListener('storage', function(e) {
+            if (e.key === 'report-approved' && e.newValue === 'true') {
+                loadPendingReports();
+                localStorage.removeItem('report-approved');
+            }
+        });
+    </script>
+</body>
+
+</html>

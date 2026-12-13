@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login — CIVILWATCH Admin</title>
+
+  <!-- Google Fonts: Inter + Material Symbols -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,300,0,0" />
+
+  <!-- Base CSS tokens + login-specific styles -->
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/portal-login.css" />
+</head>
+
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       BACKGROUND
+  ════════════════════════════════════════════════════════════ -->
+  <div class="login-bg" id="loginBg" aria-hidden="true"></div>
+  <div class="orb-bottom"           aria-hidden="true"></div>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       TOP-RIGHT PORTAL SELECTOR
+  ════════════════════════════════════════════════════════════ -->
+  <nav class="portal-selector" role="navigation" aria-label="Portal selector" id="portalSelector">
+    <span class="portal-selector-label">Switch Portal</span>
+    <!-- buttons injected by JS from PORTAL_CONFIG -->
+  </nav>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       CENTERED LOGIN PAGE
+  ════════════════════════════════════════════════════════════ -->
+  <main class="login-page" role="main">
+    <div class="login-card" id="loginCard" role="region" aria-label="Login form">
+
+      <!-- Logo -->
+      <div class="card-logo-wrap">
+        <img
+          src="/img/CVlogo.jpg"
+          alt="Portal logo"
+          class="card-logo"
+          id="cardLogo"
+          draggable="false"
+        />
+      </div>
+
+      <!-- Title + accent bar -->
+      <div class="card-title" id="cardTitle">CIVILWATCH</div>
+      <div class="card-accent-bar" id="cardAccentBar"></div>
+      <div class="card-subtitle" id="cardSubtitle">SUPER ADMIN PORTAL</div>
+
+      <!-- Error banner -->
+      <div class="login-error" id="loginError" role="alert" aria-live="assertive">
+        <span class="material-symbols-outlined">error</span>
+        <span id="loginErrorMsg">Invalid email or password.</span>
+      </div>
+
+      <!-- Login form -->
+      <form id="loginForm" novalidate autocomplete="on">
+
+        <!-- Email -->
+        <div class="form-group">
+          <label class="form-label" for="email">Email Address</label>
+          <div class="input-wrap">
+            <input
+              type="email"
+              class="form-input"
+              id="email"
+              name="email"
+              placeholder="you@example.com"
+              autocomplete="email"
+              required
+              aria-required="true"
+              aria-describedby="emailErr"
+            />
+            <span class="input-icon" aria-hidden="true">mail</span>
+          </div>
+          <div id="emailErr" style="display:none;font-size:11.5px;color:#9A2A1E;margin-top:5px;padding-left:2px;"></div>
+        </div>
+
+        <!-- Password -->
+        <div class="form-group">
+          <label class="form-label" for="password">Password</label>
+          <div class="input-wrap">
+            <input
+              type="password"
+              class="form-input"
+              id="password"
+              name="password"
+              placeholder="Enter your password"
+              autocomplete="current-password"
+              required
+              aria-required="true"
+              aria-describedby="pwErr"
+              style="padding-right:44px;"
+            />
+            <button
+              type="button"
+              class="pw-toggle"
+              id="pwToggle"
+              aria-label="Show password"
+              title="Show / hide password"
+              tabindex="0"
+            >
+              <span class="material-symbols-outlined" id="pwToggleIcon">visibility</span>
+            </button>
+          </div>
+          <div id="pwErr" style="display:none;font-size:11.5px;color:#9A2A1E;margin-top:5px;padding-left:2px;"></div>
+        </div>
+
+        <!-- Remember Me + Forgot Password -->
+        <div class="form-row">
+          <label class="remember-label">
+            <input type="checkbox" id="rememberMe" name="remember" />
+            Remember me
+          </label>
+          <a href="#" class="forgot-link" id="forgotLink" tabindex="0">Forgot password?</a>
+        </div>
+
+        <!-- Sign In button -->
+        <button type="submit" class="login-btn" id="loginBtn">
+          <span class="material-symbols-outlined" id="btnIcon">login</span>
+          <span id="btnLabel">Sign In</span>
+        </button>
+
+      </form>
+
+      <!-- Card footer -->
+      <div class="card-footer">
+        <div class="footer-timeout">
+          Your session will timeout after <strong>15 minutes</strong> of inactivity.
+        </div>
+        <div class="footer-org" id="footerOrg">
+          Authorized Super Admin Access Only &nbsp;·&nbsp; City Government of Digos
+        </div>
+      </div>
+
+    </div><!-- /.login-card -->
+  </main>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SCRIPTS
+  ════════════════════════════════════════════════════════════ -->
+  <script src="/js/utils.js"></script>
+  <script src="/js/portal-config.js"></script>
+
+  <script>
+  /* ═══════════════════════════════════════════════════════════════
+     CivilWatch — Three-Portal Login Controller
+     Reads PORTAL_CONFIG + PORTAL_ORDER from portal-config.js.
+  ═══════════════════════════════════════════════════════════════ */
+
+  (function () {
+    'use strict';
+
+    /* ── DOM refs ─────────────────────────────────────────────── */
+    const bg         = document.getElementById('loginBg');
+    const selector   = document.getElementById('portalSelector');
+    const logo       = document.getElementById('cardLogo');
+    const titleEl    = document.getElementById('cardTitle');
+    const accentBar  = document.getElementById('cardAccentBar');
+    const subtitleEl = document.getElementById('cardSubtitle');
+    const errorBox   = document.getElementById('loginError');
+    const errorMsg   = document.getElementById('loginErrorMsg');
+    const form       = document.getElementById('loginForm');
+    const emailInput = document.getElementById('email');
+    const pwInput    = document.getElementById('password');
+    const pwToggle   = document.getElementById('pwToggle');
+    const pwIcon     = document.getElementById('pwToggleIcon');
+    const rememberMe = document.getElementById('rememberMe');
+    const loginBtn   = document.getElementById('loginBtn');
+    const btnIcon    = document.getElementById('btnIcon');
+    const btnLabel   = document.getElementById('btnLabel');
+    const footerOrg  = document.getElementById('footerOrg');
+    const forgotLink = document.getElementById('forgotLink');
+    const emailErr   = document.getElementById('emailErr');
+    const pwErr      = document.getElementById('pwErr');
+
+    /* ── State ────────────────────────────────────────────────── */
+    let activePortalId = 'superAdmin';
+    let isLoading      = false;
+
+    /* ── Build portal selector buttons ───────────────────────── */
+    function buildSelector () {
+      PORTAL_ORDER.forEach(function (id) {
+        const p = PORTAL_CONFIG[id];
+
+        const btn = document.createElement('button');
+        btn.type             = 'button';
+        btn.className        = 'portal-btn';
+        btn.dataset.portal   = id;
+        btn.dataset.tooltip  = p.tooltipFull;
+        btn.setAttribute('aria-label', 'Switch to ' + p.tooltipFull);
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', id === activePortalId ? 'true' : 'false');
+
+        btn.innerHTML =
+          '<span class="btn-icon material-symbols-outlined" aria-hidden="true">' + p.icon + '</span>' +
+          '<span class="btn-label">' + p.name + '</span>';
+
+        btn.addEventListener('click', function () { switchPortal(id); });
+        selector.appendChild(btn);
+      });
+    }
+
+    /* ── Apply portal theme to the page ──────────────────────── */
+    function applyTheme (p) {
+      /* Background gradient — shift hue toward portal color subtly */
+      bg.style.background =
+        'linear-gradient(145deg, #0D2D6B 0%, ' + p.colorDark + ' 45%, ' + p.color + ' 100%)';
+
+      /* CSS custom properties used by form inputs / button / checkbox */
+      const root = document.documentElement;
+      root.style.setProperty('--portal-color',       p.color);
+      root.style.setProperty('--portal-color-dark',  p.colorDark);
+      root.style.setProperty('--portal-color-light', p.colorLight);
+      root.style.setProperty('--portal-color-alpha', p.colorLight);
+      root.style.setProperty('--portal-color-shadow',p.colorShadow);
+
+      /* Accent bar */
+      accentBar.style.background = p.color;
+
+      /* Button */
+      loginBtn.style.background = p.color;
+      loginBtn.style.boxShadow  = '0 4px 14px ' + p.colorShadow;
+
+      /* Forgot link */
+      forgotLink.style.color = p.color;
+
+      /* Remember-me checkbox accent */
+      const cb = rememberMe;
+      cb.style.accentColor = p.color;
+    }
+
+    /* ── Swap logo with crossfade ─────────────────────────────── */
+    function swapLogo (src, alt, portalId) {
+      logo.classList.add('swapping');
+      setTimeout(function () {
+        logo.src = src;
+        logo.alt = alt;
+        /* Super Admin logo gets a larger backing tile; others do not */
+        logo.classList.toggle('logo-super-admin', portalId === 'superAdmin');
+        logo.onload = function () {
+          logo.classList.remove('swapping');
+          logo.onload = null;
+        };
+        /* Fallback: remove class even if onload already fired (cached image) */
+        setTimeout(function () { logo.classList.remove('swapping'); }, 400);
+      }, 160);
+    }
+
+    /* ── Swap heading text ────────────────────────────────────── */
+    function swapText (p) {
+      /* Fade subtitle out, update, fade in */
+      subtitleEl.style.opacity = '0';
+      setTimeout(function () {
+        titleEl.textContent    = p.title;
+        subtitleEl.textContent = p.subtitle;
+        footerOrg.textContent  = p.footer;
+        subtitleEl.style.opacity = '1';
+      }, 200);
+    }
+
+    /* ── Update selector button active states ─────────────────── */
+    function updateSelectorState (id) {
+      selector.querySelectorAll('.portal-btn').forEach(function (btn) {
+        const isActive = btn.dataset.portal === id;
+        btn.classList.toggle('active', isActive);
+        btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      });
+    }
+
+    /* ── Main portal switch ───────────────────────────────────── */
+    function switchPortal (id) {
+      if (id === activePortalId) return;
+      activePortalId = id;
+
+      const p = PORTAL_CONFIG[id];
+
+      clearErrors();
+      updateSelectorState(id);
+      applyTheme(p);
+      swapLogo(p.logo, p.tooltipFull + ' logo', id);
+      swapText(p);
+    }
+
+    /* ── Password toggle ──────────────────────────────────────── */
+    pwToggle.addEventListener('click', function () {
+      const show = pwInput.type === 'password';
+      pwInput.type         = show ? 'text' : 'password';
+      pwIcon.textContent   = show ? 'visibility_off' : 'visibility';
+      pwToggle.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+    });
+
+    /* ── Remember Me — prefill email ─────────────────────────── */
+    (function restoreRemembered () {
+      const saved = localStorage.getItem('cw_remember_email');
+      if (saved) {
+        emailInput.value     = saved;
+        rememberMe.checked   = true;
+      }
+    })();
+
+    /* ── Inline validation helpers ───────────────────────────── */
+    function clearErrors () {
+      errorBox.classList.remove('visible');
+      emailErr.style.display = 'none';
+      pwErr.style.display    = 'none';
+      emailInput.style.borderColor = '';
+      pwInput.style.borderColor    = '';
+    }
+
+    function showFieldError (inputEl, errEl, msg) {
+      inputEl.style.borderColor = '#EF4444';
+      errEl.textContent         = msg;
+      errEl.style.display       = 'block';
+    }
+
+    function showBannerError (msg) {
+      errorMsg.textContent = msg;
+      errorBox.classList.add('visible');
+    }
+
+    function validateForm () {
+      clearErrors();
+      let ok = true;
+
+      const email = emailInput.value.trim();
+      const pw    = pwInput.value;
+
+      if (!email) {
+        showFieldError(emailInput, emailErr, 'Email address is required.');
+        ok = false;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showFieldError(emailInput, emailErr, 'Please enter a valid email address.');
+        ok = false;
+      }
+
+      if (!pw) {
+        showFieldError(pwInput, pwErr, 'Password is required.');
+        ok = false;
+      } else if (pw.length < 6) {
+        showFieldError(pwInput, pwErr, 'Password must be at least 6 characters.');
+        ok = false;
+      }
+
+      return ok;
+    }
+
+    /* ── Button loading state ────────────────────────────────── */
+    function setLoading (loading) {
+      isLoading          = loading;
+      loginBtn.disabled  = loading;
+      if (loading) {
+        btnIcon.style.display  = 'none';
+        btnLabel.textContent   = 'Signing in…';
+        const spinner = document.createElement('span');
+        spinner.className = 'btn-spinner';
+        spinner.id        = 'btnSpinner';
+        loginBtn.insertBefore(spinner, loginBtn.firstChild);
+      } else {
+        const spinner = document.getElementById('btnSpinner');
+        if (spinner) spinner.remove();
+        btnIcon.style.display  = '';
+        btnLabel.textContent   = 'Sign In';
+        loginBtn.style.background  = PORTAL_CONFIG[activePortalId].color;
+        loginBtn.style.boxShadow   =
+          '0 4px 14px ' + PORTAL_CONFIG[activePortalId].colorShadow;
+      }
+    }
+
+    /* ── Forgot password ─────────────────────────────────────── */
+    forgotLink.addEventListener('click', function (e) {
+      e.preventDefault();
+      /* Placeholder — wire up to your password-reset route when ready */
+      if (typeof Utils !== 'undefined' && Utils.showToast) {
+        Utils.showToast(
+          'Password reset is not available. Please contact your administrator.',
+          'info'
+        );
+      } else {
+        alert('Please contact your administrator to reset your password.');
+      }
+    });
+
+    /* Clear inline errors as the user types */
+    emailInput.addEventListener('input', clearErrors);
+    pwInput.addEventListener('input', clearErrors);
+
+    /* ── Main login submit ───────────────────────────────────── */
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+
+      if (isLoading)      return;
+      if (!validateForm()) return;
+
+      const email    = emailInput.value.trim();
+      const password = pwInput.value;
+      const portal   = activePortalId;
+
+      /* Persist "remember me" */
+      if (rememberMe.checked) {
+        localStorage.setItem('cw_remember_email', email);
+      } else {
+        localStorage.removeItem('cw_remember_email');
+      }
+
+      setLoading(true);
+      clearErrors();
+
+      try {
+        const res = await fetch('/api/login', {
+          method:  'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept':       'application/json',
+          },
+          body: JSON.stringify({ email, password }),
+        });
+
+        const json = await res.json();
+
+        if (!res.ok || !json.success) {
+          setLoading(false);
+          showBannerError(json.message || 'Invalid email or password. Please try again.');
+          pwInput.value = '';
+          pwInput.focus();
+          return;
+        }
+
+        /* ── Backend grants the token; now enforce portal ── */
+        const { token, user } = json.data;
+
+        /*
+         * SECURITY: The selected portal only pre-fills the form.
+         * Access is controlled entirely by the backend-issued role.
+         * We verify that the user's actual role matches the portal
+         * they selected before redirecting them.
+         */
+        const PORTAL_ROLE_MAP = {
+          superAdmin: 'super_admin',
+          ceo:        'ceo',
+          cenro:      'cenro',
+        };
+
+        const expectedRole = PORTAL_ROLE_MAP[portal];
+
+        if (user.role !== expectedRole) {
+          setLoading(false);
+          showBannerError(
+            'Access denied. Your account is not authorised for the ' +
+            PORTAL_CONFIG[portal].name + ' portal.'
+          );
+          return;
+        }
+
+        /* ── Store session ── */
+        localStorage.setItem('cw_token',       token);
+        localStorage.setItem('cw_last_active', String(Date.now()));
+        localStorage.setItem('cw_role',        user.role);
+        localStorage.setItem('cw_name',        user.name);
+        localStorage.setItem('cw_email',       user.email);
+        localStorage.setItem('cw_title',       ROLE_TITLES[user.role] || user.role);
+
+        /* ── Redirect ── */
+        const target = ROLE_REDIRECTS[user.role] || 'dashboard.html';
+
+        if (typeof Utils !== 'undefined' && Utils.showToast) {
+          Utils.showToast('Login successful! Redirecting…', 'success');
+        }
+
+        setTimeout(function () {
+          window.location.href = target;
+        }, 700);
+
+      } catch (err) {
+        setLoading(false);
+        showBannerError('Unable to connect to the server. Please check your connection and try again.');
+      }
+    });
+
+    /* ── Redirect already-logged-in user ─────────────────────── */
+    (function checkExistingSession () {
+      const token = localStorage.getItem('cw_token');
+      const role  = localStorage.getItem('cw_role');
+      if (token && role && ROLE_REDIRECTS[role]) {
+        window.location.href = ROLE_REDIRECTS[role];
+      }
+    })();
+
+    /* ── Initialise ──────────────────────────────────────────── */
+    buildSelector();
+    updateSelectorState(activePortalId);
+    applyTheme(PORTAL_CONFIG[activePortalId]);
+    /* Apply super-admin logo sizing on first load */
+    logo.classList.add('logo-super-admin');
+
+  })();
+  </script>
+
+</body>
+</html>

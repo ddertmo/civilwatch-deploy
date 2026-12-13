@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+  (function(){
+    var role = localStorage.getItem('cw_role');
+    if (!role) { window.location.replace('../../index.html'); }
+    else if (role !== 'ceo') {
+      window.location.replace(role === 'super_admin' ? '../../dashboard.html' : '../cenro/dashboard.html');
+    }
+  })();
+</script>
+<head>
+  <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+  <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Analytics — City Engineering Office</title>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <link rel="stylesheet" href="/css/variables.css" />
+  <link rel="stylesheet" href="/css/global.css" />
+  <link rel="stylesheet" href="/css/layout.css" />
+  <link rel="stylesheet" href="/css/sidebar.css" />
+  <link rel="stylesheet" href="/css/navbar.css" />
+  <link rel="stylesheet" href="/css/cards.css" />
+  <link rel="stylesheet" href="/css/buttons.css" />
+  <link rel="stylesheet" href="/css/badges.css" />
+  <link rel="stylesheet" href="/css/charts.css" />
+  <link rel="stylesheet" href="/css/responsive.css" />
+  <style>
+    :root { --office-color:#C0392B; --office-light:#FFF1F0; }
+
+    /* Stat summary strip */
+    .summary-card  { background:var(--white); border:1px solid var(--gray-200); border-radius:var(--radius-lg); box-shadow:var(--shadow-sm); padding:16px 20px; display:flex; align-items:center; gap:14px; }
+    .summary-icon  { width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+    .summary-icon .material-symbols-outlined { font-size:22px; }
+    .summary-icon.total    { background:var(--office-light);       color:var(--office-color); }
+    .summary-icon.progress { background:#EFF6FF;                   color:#1A56DB; }
+    .summary-icon.resolved { background:#ECFDF5;                   color:var(--acc-green); }
+    .summary-icon.rate     { background:#F3E8FF;                   color:#7C3AED; }
+    .summary-val   { font-size:22px; font-weight:700; color:var(--gray-900); line-height:1; }
+    .summary-label { font-size:12px; font-weight:600; color:var(--gray-500); margin-top:3px; }
+
+    [data-theme="dark"] .summary-card { background:#1E2330; border-color:var(--gray-200); }
+  </style>
+</head>
+<body data-page="analytics">
+<div class="app-wrapper">
+  <aside class="sidebar" id="sidebar"></aside>
+  <div class="main-area" id="mainArea">
+    <nav class="navbar" id="navbar"></nav>
+    <main class="page-content">
+
+      <!-- Header -->
+      <div class="analytics-header">
+        <div>
+          <h1 class="page-title">Analytics</h1>
+          <p class="page-subtitle">Infrastructure report analytics for City Engineering Office.</p>
+        </div>
+        <div class="analytics-controls">
+          <div class="date-filter">
+            <span class="material-symbols-outlined">calendar_today</span>
+            All dates
+          </div>
+          <div class="toggle-group">
+            <button class="toggle-btn active" id="weeklyBtn" onclick="setMode('weekly',this)">Weekly</button>
+            <button class="toggle-btn" id="monthlyBtn" onclick="setMode('monthly',this)">Monthly</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Summary strip -->
+      <div class="summary-strip">
+        <div class="summary-card">
+          <div class="summary-icon total"><span class="material-symbols-outlined">description</span></div>
+          <div><div class="summary-val">32</div><div class="summary-label">Total Assigned</div></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon progress"><span class="material-symbols-outlined">autorenew</span></div>
+          <div><div class="summary-val">18</div><div class="summary-label">In Progress</div></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon resolved"><span class="material-symbols-outlined">task_alt</span></div>
+          <div><div class="summary-val">22</div><div class="summary-label">Resolved</div></div>
+        </div>
+        <div class="summary-card">
+          <div class="summary-icon rate"><span class="material-symbols-outlined">percent</span></div>
+          <div><div class="summary-val">68%</div><div class="summary-label">Resolution Rate</div></div>
+        </div>
+      </div>
+
+      <!-- Top Row -->
+      <div class="analytics-grid-top">
+
+        <!-- Chart 1: Reports Over Time -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div><div class="chart-title" id="trendTitle">Infrastructure Reports Over Time (Weekly)</div></div>
+            <button type="button" class="chart-info-btn" aria-label="About this chart" title="How many of this office's reports came in each week (or month, with the Monthly button), by the date they were submitted." data-info="How many of this office's reports came in each week (or month, with the Monthly button), by the date they were submitted."><span class="material-symbols-outlined">info</span></button>
+          </div>
+          <div class="chart-container" style="height:220px;">
+            <canvas id="trendChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 2: Top Issues -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div><div class="chart-title">Most Reported Infrastructure Issues</div></div>
+            <button type="button" class="chart-info-btn" aria-label="About this chart" title="The 5 concerns this office receives most often." data-info="The 5 concerns this office receives most often."><span class="material-symbols-outlined">info</span></button>
+          </div>
+          <div class="chart-container" style="height:220px;">
+            <canvas id="issuesChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Row (2 charts after Priority Distribution removed) -->
+      <div class="analytics-grid-bottom" style="grid-template-columns:repeat(2,minmax(0,1fr))!important;">
+
+        <!-- Chart 3: Status distribution -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div><div class="chart-title">Status Distribution</div></div>
+            <button type="button" class="chart-info-btn" aria-label="About this chart" title="This office's reports by where they are now: Assigned, In Progress or Resolved." data-info="This office's reports by where they are now: Assigned, In Progress or Resolved."><span class="material-symbols-outlined">info</span></button>
+          </div>
+          <div class="doughnut-wrap">
+            <div class="doughnut-canvas"><canvas id="statusChart"></canvas></div>
+            <div class="doughnut-legend">
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#C0392B"></div>
+                <span class="legend-label">Assigned</span>
+                <span class="legend-value">25%</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#1A56DB"></div>
+                <span class="legend-label">In Progress</span>
+                <span class="legend-value">56.3%</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#F59E0B"></div>
+                <span class="legend-label">For Resolution</span>
+                <span class="legend-value">25%</span>
+              </div>
+              <div class="legend-item">
+                <div class="legend-dot" style="background:#10B981"></div>
+                <span class="legend-label">Resolved</span>
+                <span class="legend-value">68.8%</span>
+              </div>
+              <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--gray-200);">
+                <div style="font-size:22px;font-weight:700;color:var(--gray-900);">32</div>
+                <div style="font-size:11px;color:var(--gray-500);">Total</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chart 4: Top Barangays -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div><div class="chart-title">Reports by Barangay (Top 5)</div></div>
+            <button type="button" class="chart-info-btn" aria-label="About this chart" title="The 5 barangays with the most reports for this office." data-info="The 5 barangays with the most reports for this office."><span class="material-symbols-outlined">info</span></button>
+          </div>
+          <div class="chart-container" style="height:200px;">
+            <canvas id="barangayChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Chart 5: Condition Tags -->
+        <div class="chart-card">
+          <div class="chart-header">
+            <div><div class="chart-title">Condition Tags</div></div>
+            <button type="button" class="chart-info-btn" aria-label="About this chart" title="How many reports carry each condition tag: Natural Disaster, Mayor's Approval, or none." data-info="How many reports carry each condition tag: Natural Disaster, Mayor's Approval, or none."><span class="material-symbols-outlined">info</span></button>
+          </div>
+          <div class="doughnut-wrap">
+            <div class="doughnut-canvas"><canvas id="condTagChart"></canvas></div>
+            <div class="doughnut-legend" id="condTagLegend"></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="chart-card" style="margin-bottom:20px;">
+        <div class="chart-header">
+          <div><div class="chart-title">Office performance</div><div class="chart-subtitle" id="performanceNote">&nbsp;</div></div>
+          <a class="btn btn-secondary" href="/print-report.html"><span class="material-symbols-outlined">print</span> Print report</a>
+        </div>
+        <div class="da-table-scroll" id="performance">Loading…</div>
+      </div>
+
+      <div class="analytics-note">
+        <span class="material-symbols-outlined">info</span>
+        <span class="analytics-note-text"><strong>Note:</strong> Data shown is for infrastructure reports assigned to City Engineering Office only.</span>
+      </div>
+
+    </main>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js" integrity="sha384-e6nUZLBkQ86NJ6TVVKAeSaK8jWa3NhkYWZFomE39AvDbQWeie9PlQqM3pmYW5d1g" crossorigin="anonymous"></script>
+<script src="/js/utils.js"></script>
+<script src="/js/app.js"></script>
+<script>
+Chart.defaults.font.family = "'Inter', 'Roboto', sans-serif";
+Chart.defaults.color = '#6B7280';
+
+const BLUE = '#C0392B';
+const BLUE_LIGHT = ['#C0392B','#E74C3C','#EC7063','#F1948A','#F5B7B1','#FADBD8'];
+
+// Computed from this office's reports (GET /api/admin/citizen-reports, which
+// the API scopes to the signed-in office). No sample data.
+let weeklyData  = { labels: [], data: [] };
+let monthlyData = { labels: [], data: [] };
+// Assigned / In Progress / Resolved (the page's existing palette).
+const STATUS_PALETTE = ['#C0392B','#1A56DB','#10B981'];
+let S = { issues: { labels: [], data: [] }, barangays: { labels: [], data: [] }, status: [0, 0, 0], priority: [0, 0, 0], total: 0 };
+
+function topN(reports, key, n) {
+  const counts = {};
+  reports.forEach(r => { const k = r[key] || 'Other'; counts[k] = (counts[k] || 0) + 1; });
+  const sorted = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, n);
+  return { labels: sorted.map(x => x[0]), data: sorted.map(x => x[1]) };
+}
+
+function computeAnalytics(reports) {
+  const ts = r => { const d = r.submittedAt ? new Date(r.submittedAt) : null; return d && !isNaN(d) ? d : null; };
+  const inRange = (s, e) => reports.filter(r => { const d = ts(r); return d && d >= s && d < e; }).length;
+  const fmt = d => d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' });
+  const now = new Date();
+
+  // Last 5 weeks (Mon–Sun), oldest first.
+  const w0 = new Date(now); w0.setHours(0, 0, 0, 0); w0.setDate(w0.getDate() - ((w0.getDay() + 6) % 7));
+  weeklyData = { labels: [], data: [] };
+  for (let i = 4; i >= 0; i--) {
+    const s = new Date(w0); s.setDate(s.getDate() - 7 * i);
+    const e = new Date(s); e.setDate(e.getDate() + 7);
+    weeklyData.labels.push(fmt(s) + ' – ' + fmt(new Date(e.getTime() - 1)));
+    weeklyData.data.push(inRange(s, e));
+  }
+  // Last 6 months, oldest first.
+  monthlyData = { labels: [], data: [] };
+  for (let i = 5; i >= 0; i--) {
+    const s = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    const e = new Date(now.getFullYear(), now.getMonth() - i + 1, 1);
+    monthlyData.labels.push(s.toLocaleDateString('en-PH', { month: 'short', year: 'numeric' }));
+    monthlyData.data.push(inRange(s, e));
+  }
+
+  S.total = reports.length;
+  S.issues = topN(reports, 'issue', 5);
+  S.barangays = topN(reports, 'barangay', 5);
+  S.status = ['Assigned', 'In Progress', 'Resolved'].map(s => reports.filter(r => r.status === s).length);
+  S.priority = ['High', 'Medium', 'Low'].map(p => reports.filter(r => r.priority === p).length);
+  // Condition tags
+  let natural = 0, mayor = 0, noTag = 0;
+  reports.forEach(r => {
+    const tags = Array.isArray(r.conditionTags) ? r.conditionTags : [];
+    if (tags.some(t => t === 'Natural Disaster')) natural++;
+    if (tags.some(t => t !== 'Natural Disaster')) mayor++;
+    if (!tags.length) noTag++;
+  });
+  S.condTags = [natural, mayor, noTag];
+}
+
+function renderSummary() {
+  const pct = n => S.total ? (n / S.total * 100).toFixed(1) + '%' : '0%';
+  const vals = document.querySelectorAll('.summary-val');
+  const rate = S.total ? Math.round(S.status[2] / S.total * 100) + '%' : '—';
+  [S.total, S.status[1], S.status[2], rate].forEach((v, i) => { if (vals[i]) vals[i].textContent = v; });
+
+  const legendHtml = (items) => items.map(([label, color, n]) =>
+    `<div class="legend-item"><div class="legend-dot" style="background:${color}"></div>` +
+    `<span class="legend-label">${Utils.esc(label)}</span><span class="legend-value">${pct(n)}</span></div>`).join('') +
+    `<div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--gray-200);">` +
+    `<div style="font-size:22px;font-weight:700;color:var(--gray-900);">${S.total}</div>` +
+    `<div style="font-size:11px;color:var(--gray-500);">Total</div></div>`;
+  const legends = document.querySelectorAll('.doughnut-legend');
+  if (legends[0]) legends[0].innerHTML = legendHtml([['Assigned', STATUS_PALETTE[0], S.status[0]], ['In Progress', STATUS_PALETTE[1], S.status[1]], ['Resolved', STATUS_PALETTE[2], S.status[2]]]);
+  if (legends[1]) legends[1].innerHTML = legendHtml([['High', '#EF4444', S.priority[0]], ['Medium', '#F59E0B', S.priority[1]], ['Low', '#10B981', S.priority[2]]]);
+  const ctLegend = document.getElementById('condTagLegend');
+  if (ctLegend && S.condTags) ctLegend.innerHTML = legendHtml([['Natural Disaster', '#92400E', S.condTags[0]], ["Mayor's Approval", '#5B21B6', S.condTags[1]], ['Not Set', '#9CA3AF', S.condTags[2]]]);
+  const df = document.querySelector('.date-filter');
+  if (df) df.innerHTML = '<span class="material-symbols-outlined">calendar_today</span> All dates';
+}
+let trendChart;
+
+function buildTrendChart(d) {
+  const ctx = document.getElementById('trendChart').getContext('2d');
+  if (trendChart) trendChart.destroy();
+  trendChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: d.labels,
+      datasets: [{
+        label: 'Reports',
+        data: d.data,
+        borderColor: BLUE,
+        backgroundColor: 'rgba(26,86,219,0.08)',
+        borderWidth: 2.5,
+        pointBackgroundColor: BLUE,
+        pointBorderColor: '#fff',
+        pointBorderWidth: 2,
+        pointRadius: 5,
+        pointHoverRadius: 7,
+        fill: true,
+        tension: 0.35,
+      }]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      plugins: {
+        legend:{ display:false },
+        tooltip:{ backgroundColor:'#1F2937', titleColor:'#fff', bodyColor:'#9CA3AF', padding:10, cornerRadius:8 }
+      },
+      scales: {
+        x:{ grid:{ display:false }, border:{ display:false } },
+        y:{ grid:{ color:'#F3F4F6' }, border:{ display:false }, beginAtZero:true }
+      }
+    }
+  });
+}
+
+// Built after the office's reports load (see loadAnalytics below).
+function buildStaticCharts() {
+// Chart 2: Top infrastructure issues
+new Chart(document.getElementById('issuesChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: S.issues.labels,
+    datasets: [{
+      data: S.issues.data,
+      backgroundColor: BLUE_LIGHT,
+      borderRadius: 6,
+      borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins: {
+      legend:{ display:false },
+      tooltip:{ backgroundColor:'#1F2937', titleColor:'#fff', bodyColor:'#9CA3AF', padding:10, cornerRadius:8 }
+    },
+    scales: {
+      x:{ grid:{ color:'#F3F4F6' }, border:{ display:false } },
+      y:{ grid:{ display:false }, border:{ display:false } }
+    }
+  }
+});
+
+// Chart 3: Status doughnut
+new Chart(document.getElementById('statusChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Assigned','In Progress','Resolved'],
+    datasets: [{
+      data: S.status,
+      backgroundColor: STATUS_PALETTE,
+      borderColor: '#fff', borderWidth: 3, hoverOffset: 4,
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false, cutout:'70%',
+    plugins: {
+      legend:{ display:false },
+      tooltip:{ backgroundColor:'#1F2937', titleColor:'#fff', bodyColor:'#9CA3AF', padding:10, cornerRadius:8 }
+    }
+  }
+});
+
+// Chart 4: Barangays
+new Chart(document.getElementById('barangayChart').getContext('2d'), {
+  type: 'bar',
+  data: {
+    labels: S.barangays.labels,
+    datasets: [{
+      data: S.barangays.data,
+      backgroundColor: BLUE,
+      borderRadius: 6, borderSkipped: false,
+    }]
+  },
+  options: {
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins: {
+      legend:{ display:false },
+      tooltip:{ backgroundColor:'#1F2937', titleColor:'#fff', bodyColor:'#9CA3AF', padding:10, cornerRadius:8 }
+    },
+    scales: {
+      x:{ grid:{ color:'#F3F4F6' }, border:{ display:false } },
+      y:{ grid:{ display:false }, border:{ display:false } }
+    }
+  }
+});
+
+// Chart 5: Condition Tags doughnut
+new Chart(document.getElementById('condTagChart').getContext('2d'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Natural Disaster', "Mayor's Approval", 'Not Set'],
+    datasets: [{
+      data: S.condTags || [0, 0, 0],
+      backgroundColor: ['#92400E', '#5B21B6', '#D1D5DB'],
+      borderColor: '#fff', borderWidth: 3, hoverOffset: 4,
+    }]
+  },
+  options: {
+    responsive:true, maintainAspectRatio:false, cutout:'70%',
+    plugins: {
+      legend:{ display:false },
+      tooltip:{ backgroundColor:'#1F2937', titleColor:'#fff', bodyColor:'#9CA3AF', padding:10, cornerRadius:8 }
+    }
+  }
+});
+
+
+
+}
+
+function setMode(mode, btn) {
+  document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const isWeekly = mode === 'weekly';
+  document.getElementById('trendTitle').textContent = `Infrastructure Reports Over Time (${isWeekly ? 'Weekly' : 'Monthly'})`;
+  buildTrendChart(isWeekly ? weeklyData : monthlyData);
+}
+
+// Show zeros (not sample numbers) until the data arrives.
+document.querySelectorAll('.summary-val').forEach(el => { el.textContent = '—'; });
+
+Utils.loadPerformance();
+
+(async function loadAnalytics() {
+  const res = await Utils.fetchOfficeReports();
+  if (!res.live) {
+    Utils.showToast('Could not load analytics: ' + (res.error || 'Server unavailable.'), 'error', 5000);
+  }
+  computeAnalytics(res.reports || []);
+  renderSummary();
+  buildStaticCharts();
+  buildTrendChart(document.getElementById('monthlyBtn').classList.contains('active') ? monthlyData : weeklyData);
+})();
+</script>
+</body>
+</html>

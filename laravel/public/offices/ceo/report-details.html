@@ -1,0 +1,1288 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var role = localStorage.getItem('cw_role');
+        if (!role) {
+            window.location.replace('../../index.html');
+        } else if (role !== 'ceo') {
+            window.location.replace(role === 'super_admin' ? '../../dashboard.html' : '../cenro/dashboard.html');
+        }
+    })();
+</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Report Details — City Engineering Office</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/cards.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/tables.css" />
+    <link rel="stylesheet" href="/css/forms.css" />
+    <link rel="stylesheet" href="/css/badges.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+    <style>
+        /* ── Accent color for CEO = red ── */
+        :root {
+            --office-color: #C0392B;
+            --office-light: #FFF1F0;
+        }
+
+        .back-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--office-color);
+            text-decoration: none;
+            margin-bottom: 14px;
+            transition: var(--transition);
+        }
+
+        .back-link:hover {
+            opacity: 0.8;
+        }
+
+        .back-link .material-symbols-outlined {
+            font-size: 17px;
+        }
+
+        .detail-title {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--gray-900);
+            margin-bottom: 4px;
+        }
+
+        .detail-ref {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--office-color);
+        }
+
+        .detail-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Top grid */
+        .detail-top-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        /* Incident photo */
+        .incident-photo {
+            width: 100%;
+            height: 220px;
+            object-fit: contain;
+            border-radius: var(--radius-md);
+            background: var(--gray-100);
+            display: block;
+        }
+
+        .photo-caption {
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        /* Info table */
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .info-table tr {
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+        .info-table tr:last-child {
+            border-bottom: none;
+        }
+
+        .info-table td {
+            padding: 10px 8px;
+            font-size: 13px;
+            vertical-align: middle;
+        }
+
+        .info-table td:first-child {
+            color: var(--gray-500);
+            font-size: 12px;
+            width: 40px;
+        }
+
+        .info-table td:nth-child(2) {
+            color: var(--gray-500);
+            font-weight: 500;
+            width: 130px;
+        }
+
+        .info-table td:last-child {
+            color: var(--gray-800);
+            font-weight: 600;
+        }
+
+        .info-table .material-symbols-outlined {
+            font-size: 18px;
+            color: var(--office-color);
+        }
+
+        /* Description + map row */
+        .detail-mid-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .desc-text {
+            font-size: 13px;
+            color: var(--gray-600);
+            line-height: 1.75;
+        }
+
+        /* Map preview */
+        #detailMap {
+            height: 200px;
+            border-radius: var(--radius-md);
+        }
+
+        .map-open-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--office-color);
+            text-decoration: none;
+            margin-top: 8px;
+        }
+
+        .map-open-link .material-symbols-outlined {
+            font-size: 15px;
+        }
+
+        /* Progress timeline */
+        .timeline-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 0;
+            margin-top: 6px;
+        }
+
+        .timeline-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+            position: relative;
+        }
+
+        .timeline-step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            top: 17px;
+            left: calc(50% + 17px);
+            width: calc(100% - 34px);
+            height: 2px;
+            background: var(--gray-200);
+            z-index: 0;
+        }
+
+        .timeline-step.done:not(:last-child)::after {
+            background: var(--office-fill, var(--office-color));
+        }
+
+        .timeline-node {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            z-index: 1;
+            flex-shrink: 0;
+            border: 2px solid var(--gray-200);
+            background: var(--white);
+            color: var(--gray-500);
+        }
+
+        .timeline-node .material-symbols-outlined {
+            font-size: 17px;
+        }
+
+        .timeline-step.done .timeline-node {
+            background: var(--office-fill, var(--office-color));
+            border-color: var(--office-color);
+            color: white;
+        }
+
+        .timeline-step.current .timeline-node {
+            background: var(--office-light);
+            border-color: var(--office-color);
+            color: var(--office-color);
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .timeline-label {
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-top: 8px;
+            text-align: center;
+        }
+
+        .timeline-date {
+            font-size: 10px;
+            color: var(--gray-500);
+            text-align: center;
+            margin-top: 2px;
+        }
+
+        .timeline-current-label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--office-color);
+            margin-top: 2px;
+            text-align: center;
+        }
+
+        /* Bottom grid */
+        .detail-bottom-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        /* Update form */
+        .char-count {
+            font-size: 11px;
+            color: var(--gray-500);
+            text-align: right;
+            margin-top: 4px;
+        }
+
+        .btn-resolve {
+            width: 100%;
+            padding: 12px;
+            border: 1.5px solid var(--office-color);
+            border-radius: var(--radius-md);
+            background: none;
+            color: var(--office-color);
+            font-size: 14px;
+            font-weight: 600;
+            font-family: var(--font-family);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-top: 10px;
+        }
+
+        .btn-resolve:hover {
+            background: var(--office-light);
+        }
+
+        .btn-resolve .material-symbols-outlined {
+            font-size: 18px;
+        }
+
+        .or-divider {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 10px 0;
+        }
+
+        /* Priority buttons */
+        .pri-btn {
+            padding:10px 4px; border:1.5px solid var(--gray-200); border-radius:var(--radius-md);
+            background:var(--white); font-size:13px; font-weight:600; color:var(--gray-700);
+            cursor:pointer; transition:var(--transition); font-family:var(--font-family);
+        }
+        .pri-btn:hover { border-color:var(--gray-400); }
+        .pri-btn.selected-urgent { background:#FEE2E2; border-color:#DC2626; color:#DC2626; }
+        .pri-btn.selected-high   { background:#FFEDD5; border-color:#C2410C; color:#C2410C; }
+        .pri-btn.selected-medium { background:#FEF3C7; border-color:#B45309; color:#B45309; }
+        .pri-btn.selected-low    { background:#ECFDF5; border-color:#059669; color:#059669; }
+
+        /* Condition tag buttons */
+        .cond-btn {
+            display:flex; align-items:flex-start; gap:10px; text-align:left;
+            padding:12px; border:1.5px solid var(--gray-200); border-radius:var(--radius-md);
+            background:var(--white); cursor:pointer; transition:var(--transition);
+            font-family:var(--font-family);
+        }
+        .cond-btn:hover { border-color:var(--gray-400); }
+        .cond-btn.selected { border-color:#3B82F6; background:#EFF6FF; }
+        .cond-radio {
+            width:16px; height:16px; border-radius:50%; border:2px solid var(--gray-300);
+            margin-left:auto; flex-shrink:0; margin-top:2px;
+        }
+        .cond-btn.selected .cond-radio { background:#3B82F6; border-color:#3B82F6; }
+
+        /* Status choice cards */
+        .status-choice {
+            display:flex; align-items:flex-start; gap:12px; padding:12px 14px;
+            border:1.5px solid var(--gray-200); border-radius:var(--radius-md);
+            cursor:pointer; transition:border-color 0.15s, background 0.15s, box-shadow 0.15s;
+            background:var(--white);
+        }
+        .status-choice:hover:not(.disabled) {
+            border-color:var(--gray-400);
+            background:var(--gray-50);
+            box-shadow:0 2px 8px rgba(0,0,0,0.07);
+        }
+        .status-choice.selected {
+            border-color:var(--office-color);
+            background:var(--office-light);
+            box-shadow:0 0 0 3px rgba(192,57,43,0.12);
+        }
+        .status-choice.selected .status-choice-label { color:var(--office-color); }
+        .status-choice.disabled { opacity:.4; pointer-events:none; cursor:default; }
+        .status-choice-icon {
+            width:36px; height:36px; border-radius:50%; display:flex; align-items:center;
+            justify-content:center; flex-shrink:0;
+        }
+        .status-choice-icon .material-symbols-outlined { font-size:18px; }
+        .status-choice-label { font-size:13px; font-weight:700; color:var(--gray-900); }
+        .status-choice-desc  { font-size:11px; color:var(--gray-500); line-height:1.5; margin-top:2px; }
+
+        .or-divider::before,
+        .or-divider::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--gray-200);
+        }
+
+        .or-divider span {
+            font-size: 11px;
+            color: var(--gray-500);
+            font-weight: 600;
+        }
+
+        /* Info tip */
+        .info-tip {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            background: var(--office-light);
+            border: 1px solid #FECACA;
+            border-radius: var(--radius-md);
+            padding: 12px 14px;
+            font-size: 12px;
+            color: var(--office-color);
+            margin-top: 20px;
+        }
+
+        .info-tip .material-symbols-outlined {
+            font-size: 16px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* Confirmation modal */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s;
+        }
+
+        .modal-backdrop.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-dialog {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .modal-dialog.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-dialog .modal-box {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .modal-icon-wrap {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #ECFDF5;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+        }
+
+        .modal-icon-wrap .material-symbols-outlined {
+            font-size: 34px;
+            color: var(--acc-green);
+        }
+
+        /* Success state */
+        .success-banner {
+            display: none;
+            align-items: center;
+            gap: 12px;
+            background: #ECFDF5;
+            border: 1px solid #6EE7B7;
+            border-radius: var(--radius-md);
+            padding: 14px 18px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #059669;
+            margin-top: 16px;
+        }
+
+        .success-banner.show {
+            display: flex;
+        }
+
+        .success-banner .material-symbols-outlined {
+            font-size: 22px;
+        }
+
+        [data-theme="dark"] .info-table tr {
+            border-bottom-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .info-tip {
+            background: rgba(192, 57, 43, 0.1);
+            border-color: rgba(192, 57, 43, 0.25);
+        }
+
+        [data-theme="dark"] .timeline-step.done:not(:last-child)::after {
+            background: var(--office-fill, var(--office-color));
+        }
+
+        [data-theme="dark"] .timeline-node {
+            background: #1E2330;
+            border-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .timeline-step.done .timeline-node {
+            background: var(--office-fill, var(--office-color));
+            border-color: var(--office-color);
+        }
+        @media (max-width: 720px) {
+            .info-table td:nth-child(2) { width: auto; }
+            .info-table td:last-child { overflow-wrap: anywhere; }
+            #afterPhotoBtn { white-space: normal; max-width: 100%; }
+            .rd-two-col { grid-template-columns: minmax(0,1fr) !important; }
+        }
+    </style>
+</head>
+
+<body data-page="reports">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+
+                <!-- Back link -->
+                <a href="reports.html" class="back-link">
+                    <span class="material-symbols-outlined">arrow_back</span>
+                    Back to My Assigned Reports
+                </a>
+
+                <!-- Title row -->
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+                    <div>
+                        <div class="detail-title">Infrastructure Report Details</div>
+                        <div class="detail-ref" id="reportRef">—</div>
+                    </div>
+                    <div class="detail-meta-row">
+                        <span id="statusBadgeEl"></span>
+                        <span style="font-size:13px;color:var(--gray-500);">Assigned: <strong id="assignedDate">—</strong></span>
+                    </div>
+                </div>
+
+                <!-- Two-column layout matching super admin style -->
+                <!-- Row 1: Incident Information (left) + Incident Photo + Description (right) — equal height -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch;margin-bottom:20px;">
+
+                    <!-- Incident Information -->
+                    <div class="card card-padded" style="display:flex;flex-direction:column;">
+                        <div class="card-header"><span class="card-title">Incident Information</span></div>
+                        <table class="info-table" style="flex:1;">
+                            <tr>
+                                <td><span class="material-symbols-outlined">eco</span></td>
+                                <td>Category</td>
+                                <td id="infoCategory">Infrastructure</td>
+                            </tr>
+                            <tr>
+                                <td><span class="material-symbols-outlined">flag</span></td>
+                                <td>Priority</td>
+                                <td id="infoPriority">&mdash;</td>
+                            </tr>
+                            <tr>
+                                <td><span class="material-symbols-outlined">alarm</span></td>
+                                <td>Due Date</td>
+                                <td id="infoDue">—</td>
+                            </tr>
+                            <tr>
+                                <td><span class="material-symbols-outlined">location_on</span></td>
+                                <td>Location</td>
+                                <td id="infoLocation">—</td>
+                            </tr>
+                            <tr>
+                                <td><span class="material-symbols-outlined">my_location</span></td>
+                                <td>Coordinates</td>
+                                <td id="infoCoords">—</td>
+                            </tr>
+                            <tr>
+                                <td><span class="material-symbols-outlined">calendar_today</span></td>
+                                <td>Reported Date</td>
+                                <td id="infoDate">—</td>
+                            </tr>
+                            <tr>
+                                <td><span class="material-symbols-outlined">tag</span></td>
+                                <td>Reference Number</td>
+                                <td id="infoRef">—</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <!-- Incident Photo + Description below it -->
+                    <div style="display:flex;flex-direction:column;gap:14px;">
+                        <div class="card card-padded" style="display:flex;flex-direction:column;">
+                            <div class="card-header"><span class="card-title">Incident Photo</span></div>
+                            <img id="incidentPhoto" class="incident-photo" alt="Incident photo" style="width:100%;height:220px;object-fit:contain;border-radius:var(--radius-md);background:var(--gray-100);" />
+                            <div class="photo-caption" id="photoCaption" style="margin-top:8px;">Photo submitted by the reporting citizen</div>
+                        </div>
+                        <!-- Description directly below photo -->
+                        <div class="card card-padded">
+                            <div class="card-header"><span class="card-title">Description</span></div>
+                            <p class="desc-text" id="infoDesc">—</p>
+                            <div id="noteRow" hidden style="margin-top:14px;">
+                                <span class="card-title">Instructions from the administrator</span>
+                                <p class="desc-text" id="infoNote" style="white-space:pre-line"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Map (left) + Update Progress (right) — equal height -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:stretch;margin-bottom:20px;">
+
+                    <!-- Map -->
+                    <div class="card card-padded" style="display:flex;flex-direction:column;">
+                        <div class="card-header"><span class="card-title">Location</span></div>
+                        <p style="font-size:13px;color:var(--gray-600);margin-bottom:10px;display:flex;align-items:center;gap:5px;">
+                            <span class="material-symbols-outlined" style="font-size:16px;color:var(--office-color);">location_on</span>
+                            <span id="mapLocationLabel">—</span>
+                        </p>
+                        <div id="detailMap" style="flex:1;min-height:360px;border-radius:var(--radius-md);overflow:hidden;"></div>
+                        <a href="map.html" class="map-open-link" style="margin-top:10px;">
+                            Open Full Map <span class="material-symbols-outlined">arrow_forward</span>
+                        </a>
+                    </div>
+
+                    <!-- Update Progress -->
+                    <div class="card card-padded" style="display:flex;flex-direction:column;">
+                        <div class="card-header"><span class="card-title">Update Progress</span></div>
+
+                        <!-- Status selector -->
+                        <div class="form-group">
+                            <label class="form-label">Move to next step</label>
+                            <div id="statusCards" style="display:flex;flex-direction:column;gap:8px;margin-top:6px;"></div>
+                        </div>
+
+                        <!-- Condition Tags -->
+                        <div id="condTagsSection" style="border:1px solid var(--gray-200);border-radius:var(--radius-md);padding:14px;margin-top:14px;">
+                            <!-- Read-only view (In Progress): just show the pills -->
+                            <div id="condTagsReadOnly" style="display:none;">
+                                <label class="form-label" style="margin-bottom:8px;">Priority Condition Tags</label>
+                                <div id="condTagsPills" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;"></div>
+                            </div>
+                            <!-- Editable view (Assigned) -->
+                            <div id="condTagsEdit">
+                            <div style="display:flex;align-items:flex-start;gap:8px;background:#FFF1F0;border:1px solid #FECACA;border-radius:var(--radius-md);padding:10px 12px;margin-bottom:14px;font-size:12px;color:var(--office-color);">
+                                <span class="material-symbols-outlined" style="font-size:16px;flex-shrink:0;margin-top:1px;">shield</span>
+                                <span><strong>CEO Officer Exclusive Control:</strong> Citizens cannot set priority. Only the City Engineering Officer determines priority level and applies special condition tags.</span>
+                            </div>
+                            <label class="form-label" style="margin-bottom:6px;">Priority Condition Tags <span style="color:var(--gray-500);font-weight:500;">(Optional — CEO Decision)</span></label>
+                            <p style="font-size:11px;color:var(--gray-500);margin-bottom:10px;">Select applicable condition(s) if this report qualifies for special prioritization:</p>
+                            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;">
+                                <button type="button" class="cond-btn" id="condNatural" onclick="toggleCondTag('Natural Disaster')">
+                                    <span class="material-symbols-outlined" style="font-size:20px;color:#D97706;">thunderstorm</span>
+                                    <div>
+                                        <div style="font-weight:700;font-size:13px;">Natural Disaster</div>
+                                        <div style="font-size:11px;color:var(--gray-500);">Flooding, earthquake road damage, landslide, typhoon, etc.</div>
+                                    </div>
+                                    <span class="cond-radio" id="radioNatural"></span>
+                                </button>
+                                <button type="button" class="cond-btn" id="condMayor" onclick="toggleCondTag(&quot;Mayor\'s Approval / Permit Priority&quot;)">
+                                    <span class="material-symbols-outlined" style="font-size:20px;color:#7C3AED;">approval_delegation</span>
+                                    <div>
+                                        <div style="font-weight:700;font-size:13px;">Mayor's Approval / Permit Priority</div>
+                                        <div style="font-size:11px;color:var(--gray-500);">Report has priority letter, approval, or permit from the Mayor.</div>
+                                    </div>
+                                    <span class="cond-radio" id="radioMayor"></span>
+                                </button>
+                            </div>
+                            </div>
+                        </div>
+
+                        <!-- Remarks -->
+                        <div class="form-group" style="margin-top:14px;">
+                            <label class="form-label">Remarks</label>
+                            <textarea class="form-input" id="remarksInput" rows="4" placeholder="Describe the current progress or update..." style="height:auto;padding-top:10px;resize:vertical;" maxlength="500" oninput="document.getElementById('charCount').textContent=this.value.length+'/500'" aria-label="Progress note"></textarea>
+                            <div class="char-count" id="charCount">0/500</div>
+                        </div>
+                        <button class="btn btn-primary" id="saveUpdateBtn" style="width:100%;justify-content:center;margin-top:auto;" onclick="saveUpdate()">
+                            <span class="material-symbols-outlined">save</span> Save Update
+                        </button>
+                        <div class="success-banner" id="successBanner">
+                            <span class="material-symbols-outlined">check_circle</span>
+                            Report has been marked as Resolved.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Row 3: Progress Timeline — full width, vertical steps -->
+                <div class="card card-padded" style="margin-bottom:20px;">
+                    <div class="card-header"><span class="card-title">Progress Timeline</span></div>
+                    <div class="timeline-wrap" id="progressTimeline">
+                        <div class="timeline-date">Loading…</div>
+                    </div>
+                </div>
+
+                <!-- Row 4: Progress Photos (left) + Reporter last (right) -->
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;margin-bottom:20px;">
+
+                    <!-- Progress Photos (Before / After) -->
+                    <div class="card card-padded">
+                        <div class="card-header">
+                            <span class="card-title">Progress Photos</span>
+                            <span style="font-size:11px;color:var(--gray-500);font-weight:500;">Before &amp; After</span>
+                        </div>
+                        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+                            <!-- BEFORE -->
+                            <div>
+                                <div style="font-size:12px;font-weight:700;color:var(--gray-600);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+                                    <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--status-pending-bg);color:var(--acc-amber);font-size:10px;font-weight:800;">B</span>
+                                    Before <span style="font-size:10px;font-weight:500;color:var(--gray-500);">(submitted by citizen)</span>
+                                </div>
+                                <img id="beforePhoto" alt="Before photo" style="width:100%;height:130px;object-fit:contain;border-radius:var(--radius-md);background:var(--gray-100);display:block;" />
+                                <div style="font-size:11px;color:var(--gray-500);margin-top:5px;text-align:center;">Original incident photo</div>
+                            </div>
+                            <!-- AFTER -->
+                            <div>
+                                <div style="font-size:12px;font-weight:700;color:var(--gray-600);margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+                                    <span style="display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:var(--status-resolved-bg);color:var(--acc-green);font-size:10px;font-weight:800;">A</span>
+                                    After <span style="font-size:10px;font-weight:500;color:var(--gray-500);">(uploaded by CEO)</span>
+                                </div>
+                                <img id="afterPhoto" alt="After photo" style="display:none;width:100%;height:130px;object-fit:contain;border-radius:var(--radius-md);background:var(--gray-100);" />
+                                <div id="afterPhotoEmpty" style="width:100%;height:130px;border:2px dashed var(--gray-200);border-radius:var(--radius-md);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--gray-500);background:var(--gray-50);">
+                                    <span class="material-symbols-outlined" style="font-size:32px;">add_photo_alternate</span>
+                                    <div style="font-size:12px;">No after photo yet</div>
+                                </div>
+                                <div style="margin-top:8px;text-align:center;">
+                                    <input type="file" id="afterPhotoInput" accept="image/jpeg,image/png,image/webp" hidden onchange="uploadAfterPhoto(this)" />
+                                    <button type="button" class="btn btn-secondary" id="afterPhotoBtn" disabled style="font-size:12px;padding:7px 14px;" onclick="document.getElementById('afterPhotoInput').click()">
+                                        <span class="material-symbols-outlined" style="font-size:15px;">cloud_upload</span> <span id="afterPhotoLabel">Upload After Photo</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Reporter — last card -->
+                    <div style="display:flex;flex-direction:column;gap:16px;">
+                        <div class="card card-padded">
+                            <div class="card-header" style="cursor:pointer;user-select:none;" onclick="toggleReporter()" title="Show/hide reporter details">
+                                <span class="card-title">Citizen / Reporter Information</span>
+                                <div style="display:flex;align-items:center;gap:10px;">
+                                    <span style="font-size:11px;font-weight:600;color:var(--gray-500);display:inline-flex;align-items:center;gap:4px;">
+                                        <span class="material-symbols-outlined" style="font-size:14px;">visibility_off</span> Hidden from public
+                                    </span>
+                                    <span class="material-symbols-outlined" id="reporterToggleIcon" style="font-size:18px;color:var(--gray-400);transition:transform 0.2s;">expand_less</span>
+                                </div>
+                            </div>
+                            <div id="reporterBody">
+                            <table class="info-table">
+                                <tr>
+                                    <td><span class="material-symbols-outlined">person</span></td>
+                                    <td>Full Name</td>
+                                    <td id="citizenName">&mdash;</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="material-symbols-outlined">home</span></td>
+                                    <td>Home Address</td>
+                                    <td id="citizenAddress">&mdash;</td>
+                                </tr>
+                                <tr>
+                                    <td><span class="material-symbols-outlined">call</span></td>
+                                    <td>Contact Number</td>
+                                    <td id="citizenPhone">&mdash;</td>
+                                </tr>
+                            </table>
+                            </div>
+                        </div>
+                        <div class="info-tip">
+                            <span class="material-symbols-outlined">info</span>
+                            Your updates are visible to the Super Administrator and the reporting citizen.
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        // ── Live data + rendering ────────────────────────────────────
+        var OFFICE_CATEGORY = 'Infrastructure';
+
+        const statusColors = {
+            'In Progress': 'var(--status-inprogress)',
+            'Resolved': 'var(--status-resolved)',
+            'Assigned': 'var(--status-assigned)'
+        };
+        const statusBg = {
+            'In Progress': 'var(--status-inprogress-bg)',
+            'Resolved': 'var(--status-resolved-bg)',
+            'Assigned': 'var(--status-assigned-bg)'
+        };
+
+        function statusBadgeHtml(status) {
+            var bg = statusBg[status] || 'var(--gray-100)';
+            var fg = statusColors[status] || 'var(--gray-600)';
+            return `<span style="display:inline-flex;align-items:center;padding:5px 14px;border-radius:var(--radius-full);font-size:13px;font-weight:700;background:${bg};color:${fg};">${Utils.esc(status)}</span>`;
+        }
+
+        // Collapse the canonical API status 'Assigned to Office' onto the
+        // short office label 'Assigned'; every other status is already one of
+        // the labels the dropdown exposes.
+        function normalizeStatus(s) {
+            return Utils.officeStatusLabel(s);
+        }
+
+        function fmtDate(str) {
+            if (!str) return '—';
+            var d = new Date(str);
+            if (isNaN(d)) return str;
+            return Utils.shortDate(d) +
+                ', ' + Utils.shortTime(d); // one date-time style everywhere (change 155)
+        }
+
+        // Map a live API report onto the shape this page renders.
+        function fromApi(d) {
+            var city = d.city || 'Digos City';
+            return {
+                issue: d.issue || d.concern || 'Report',
+                barangay: d.barangay ? (d.barangay + ', ' + city) : city,
+                id: d.id,
+                afterImageUrl: d.afterImageUrl || null,
+                note: d.assignmentNote || '',
+                dueAt: d.dueAt || null,
+                overdueDays: Number(d.overdueDays) || 0,
+                // Without coordinates the map only shows the city: no pin.
+                hasLocation: d.latitude != null && d.longitude != null,
+                lat: parseFloat(d.latitude || d.lat) || 6.7498,
+                lng: parseFloat(d.longitude || d.lng) || 125.3572,
+                status: normalizeStatus(d.status),
+                date: fmtDate(d.submittedAt || d.created_at),
+                // Date of the 'Assigned to Office' activity (falls back to submission)
+                assigned: Utils.assignedDate(d),
+                submittedAt: d.submittedAt || d.created_at || null,
+                resolvedAt: d.resolvedAt || d.resolved_at || null,
+                activityLog: Array.isArray(d.activityLog) ? d.activityLog : [],
+                photo: d.issue || d.concern || '',
+                imageUrl: d.imageUrl || d.photo_url || null,
+                priority: d.priority || '—',
+                category: d.category || '',
+                desc: d.description || '—',
+                citizen: d.citizen || null,
+                fullAddress: d.fullAddress || null,
+                street: d.street || null,
+                purok: d.purok || null,
+                city: d.city || 'Digos City',
+                conditionTags: Array.isArray(d.conditionTags) ? d.conditionTags : [],
+            };
+        }
+
+        function render(ref, report) {
+            document.getElementById('reportRef').textContent = ref;
+            document.getElementById('infoRef').textContent = ref;
+
+            var citizen = report.citizen || {};
+            document.getElementById('citizenName').textContent = citizen.fullName || citizen.full_name || '—';
+            document.getElementById('citizenAddress').textContent = Utils.fullAddress(citizen);
+            document.getElementById('citizenPhone').textContent = citizen.phoneNumber || citizen.phone || '—';
+
+            document.getElementById('infoCategory').textContent =
+                (report.category === 'Environment' || report.category === 'Environmental') ? 'Environment' : OFFICE_CATEGORY;
+            document.getElementById('infoPriority').textContent = report.priority || '—';
+            document.getElementById('infoDue').innerHTML = report.dueAt ? Utils.esc(Utils.shortDate(report.dueAt)) + ' ' + Utils.overdueBadge(report.overdueDays) : '—';
+            document.getElementById('infoLocation').textContent =
+                report.fullAddress || [report.street, report.purok, report.barangay, report.city].filter(Boolean).join(', ') || report.barangay;
+            var _ml = document.getElementById('mapLocationLabel');
+            if (_ml) _ml.textContent = report.fullAddress || [report.street, report.purok, report.barangay, report.city].filter(Boolean).join(', ') || report.barangay || '—';
+            document.getElementById('infoCoords').textContent = report.hasLocation
+                ? report.lat.toFixed(6) + ', ' + report.lng.toFixed(6)
+                : 'Not provided';
+            document.getElementById('infoDate').innerHTML = Utils.esc(report.date).replace(' · ', ' &bull; ');
+            document.getElementById('infoDesc').textContent = report.desc;
+            document.getElementById('infoNote').textContent = report.note;
+            document.getElementById('noteRow').hidden = !report.note;
+            document.getElementById('assignedDate').textContent = report.assigned;
+            var _mrl = document.getElementById('modalRefLabel'); if (_mrl) _mrl.textContent = ref;
+            document.getElementById('incidentPhoto').src = report.imageUrl || Utils.NO_PHOTO;
+            document.getElementById('beforePhoto').src = report.imageUrl || Utils.NO_PHOTO;
+            reportId = report.id;
+            showAfterPhoto(report.afterImageUrl);
+            document.getElementById('afterPhotoBtn').disabled = false;
+            if (!report.imageUrl) document.getElementById('photoCaption').textContent = 'The citizen did not attach a photo';
+            document.getElementById('statusBadgeEl').innerHTML = statusBadgeHtml(report.status);
+            window._loadedPriority = report.priority;
+
+            // Progress timeline from the real activity log
+            timelineReport = {
+                status: report.status,
+                submittedAt: report.submittedAt,
+                resolvedAt: report.resolvedAt,
+                activityLog: report.activityLog.slice()
+            };
+            renderTimeline();
+
+            // If already resolved, show banner
+            if (report.status === 'Resolved') {
+                document.getElementById('successBanner').classList.add('show');
+            }
+
+            // ── Leaflet map ──────────────────────────────────────────
+            const map = L.map('detailMap', {
+                zoomControl: false,
+                scrollWheelZoom: false,
+                dragging: false
+            }).setView([report.lat, report.lng], 15);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap',
+                maxZoom: 19
+            }).addTo(map);
+            const icon = L.divIcon({
+                className: '',
+                html: `<div style="width:24px;height:24px;border-radius:50%;background:#C0392B;border:3px solid white;box-shadow:0 2px 6px rgba(0,0,0,0.3);"></div>`,
+                iconSize: [24, 24],
+                iconAnchor: [12, 12]
+            });
+            if (report.hasLocation) {
+                var addr = report.fullAddress || [report.street, report.purok, report.barangay, report.city].filter(Boolean).join(', ') || report.barangay || '';
+                var statusBg2 = {'In Progress':'#DBEAFE','Resolved':'#DCFCE7','Assigned':'#FEF9C3','Assigned to Office':'#FEF9C3'};
+                var statusFg2 = {'In Progress':'#1D4ED8','Resolved':'#15803D','Assigned':'#92400E','Assigned to Office':'#92400E'};
+                var st = report.status || '';
+                var popupHtml =
+                    '<div style="min-width:200px;max-width:260px;font-family:inherit;">' +
+                    '<div style="font-weight:700;font-size:14px;color:#111;margin-bottom:3px;">' + Utils.esc(report.issue) + '</div>' +
+                    (addr ? '<div style="font-size:12px;color:#64748B;margin-bottom:8px;">' + Utils.esc(addr) + '</div>' : '') +
+                    (st ? '<div style="margin-bottom:10px;"><span style="display:inline-flex;align-items:center;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;background:' + (statusBg2[st]||'#F1F5F9') + ';color:' + (statusFg2[st]||'#334155') + ';">' + Utils.esc(st) + '</span></div>' : '') +
+                    '<a href="report-details.html?ref=' + encodeURIComponent(ref) + '" style="display:block;text-align:center;background:#2563EB;color:#fff !important;padding:7px 0;border-radius:6px;font-size:12px;font-weight:600;text-decoration:none;">View full details ↗</a>' +
+                    '</div>';
+                L.marker([report.lat, report.lng], { icon })
+                    .addTo(map)
+                    .bindPopup(popupHtml, { maxWidth: 280 })
+                    .openPopup();
+            }
+        }
+
+        var ref = Utils.getParam('ref') || Utils.getParam('id') || '';
+        var currentStatus = '';
+        var timelineReport = null;
+        var selectedPriority = '';
+        var selectedCondTags = [];
+
+        var OFFICE_NEXT = {
+            'Assigned': ['In Progress'],
+            'In Progress': ['Resolved']
+        };
+
+        // ── Status card selector ─────────────────────────────────────
+        var STATUS_OPTS = [
+            { value: 'Assigned',    icon: 'assignment',    bg: '#FEF9C3', fg: '#92400E', label: 'Assigned — Ready to Start',
+              desc: 'This report has been validated and assigned to your office. Begin inspection or action and move it to In Progress.' },
+            { value: 'In Progress', icon: 'construction',  bg: '#DBEAFE', fg: '#1D4ED8', label: 'In Progress',
+              desc: 'Your office is currently inspecting or acting upon this report.' },
+            { value: 'Resolved',    icon: 'check_circle',  bg: '#DCFCE7', fg: '#15803D', label: 'Completed / Resolved',
+              desc: 'Your office has fully resolved the reported concern.' },
+        ];
+
+        function buildStatusCards(currentSt) {
+            var allowed = OFFICE_NEXT[currentSt] || [];
+            var container = document.getElementById('statusCards');
+            if (!container) return;
+            // Show only the allowed next step(s) — current status is already
+            // shown as the badge at the top; repeating it here as a card causes confusion.
+            var visible = STATUS_OPTS.filter(function(o) {
+                return allowed.indexOf(o.value) !== -1;
+            });
+            if (visible.length === 0) {
+                // No next step (Resolved) — show a plain note instead
+                container.innerHTML = '<div style="font-size:13px;color:var(--gray-500);padding:10px 0;">No further steps — this report is resolved.</div>';
+                return;
+            }
+            container.innerHTML = visible.map(function(o) {
+                return `<div class="status-choice"
+                         data-val="${Utils.esc(o.value)}"
+                         onclick="selectStatusCard(${Utils.jsArg(o.value)})"
+                         style="cursor:pointer;">
+                    <div class="status-choice-icon" style="background:${o.bg};">
+                        <span class="material-symbols-outlined" style="color:${o.fg};">${o.icon}</span>
+                    </div>
+                    <div>
+                        <div class="status-choice-label">${Utils.esc(o.label)}</div>
+                        <div class="status-choice-desc">${Utils.esc(o.desc)}</div>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // ── Reporter card collapse ────────────────────────────────────
+        var reporterOpen = true;
+        function toggleReporter() {
+            reporterOpen = !reporterOpen;
+            var body = document.getElementById('reporterBody');
+            var icon = document.getElementById('reporterToggleIcon');
+            if (body) body.style.display = reporterOpen ? '' : 'none';
+            if (icon) icon.style.transform = reporterOpen ? '' : 'rotate(180deg)';
+        }
+
+        var _selectedStatus = ''; // tracks what the user clicked
+
+        function selectStatusCard(val) {
+            var allowed = OFFICE_NEXT[currentStatus] || [];
+            if (allowed.indexOf(val) === -1) return; // only next steps are clickable
+            _selectedStatus = val;
+            document.querySelectorAll('.status-choice').forEach(function(el) {
+                el.classList.toggle('selected', el.dataset.val === val);
+            });
+            document.getElementById('saveUpdateBtn').disabled = false;
+        }
+
+        function getSelectedStatus() {
+            return _selectedStatus || currentStatus;
+        }
+
+        // ── Priority buttons (removed from UI; selectPriority is a no-op kept for data tracking) ─
+        function selectPriority(p) {
+            selectedPriority = p;
+        }
+
+        function toggleCondTag(tag) {
+            var idx = selectedCondTags.indexOf(tag);
+            if (idx === -1) {
+                selectedCondTags.push(tag);
+            } else {
+                selectedCondTags.splice(idx, 1);
+            }
+            updateCondUI();
+        }
+
+        function updateCondUI() {
+            var natSel = selectedCondTags.indexOf('Natural Disaster') !== -1;
+            var maySelected = selectedCondTags.indexOf("Mayor's Approval / Permit Priority") !== -1;
+            var cN = document.getElementById('condNatural');
+            var cM = document.getElementById('condMayor');
+            var rN = document.getElementById('radioNatural');
+            var rM = document.getElementById('radioMayor');
+            if (cN) cN.classList.toggle('selected', natSel);
+            if (cM) cM.classList.toggle('selected', maySelected);
+            if (rN) rN.style.background = natSel ? '#3B82F6' : '';
+            if (rN) rN.style.borderColor = natSel ? '#3B82F6' : '';
+            if (rM) rM.style.background = maySelected ? '#3B82F6' : '';
+            if (rM) rM.style.borderColor = maySelected ? '#3B82F6' : '';
+        }
+
+        function renderCondTagsPills() {
+            var el = document.getElementById('condTagsPills');
+            if (!el) return;
+            if (!selectedCondTags.length) {
+                el.innerHTML = '<span style="display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;background:var(--gray-100);color:var(--gray-500);border:1px solid var(--gray-200);"><span class="material-symbols-outlined" style="font-size:13px;">radio_button_unchecked</span>No tags set</span>';
+                return;
+            }
+            el.innerHTML = selectedCondTags.map(function(t) {
+                if (t === 'Natural Disaster')
+                    return '<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:#FEF9C3;color:#92400E;"><span class="material-symbols-outlined" style="font-size:15px;">thunderstorm</span>' + Utils.esc(t) + '</span>';
+                return '<span style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:700;background:#EDE9FE;color:#5B21B6;"><span class="material-symbols-outlined" style="font-size:15px;">approval_delegation</span>' + Utils.esc(t) + '</span>';
+            }).join('');
+        }
+
+        function applyStatusOptions(status) {
+            currentStatus = status || '';
+            _selectedStatus = currentStatus; // reset selection to current on load
+            buildStatusCards(currentStatus);
+            // Enable save when there is a valid next step available
+            document.getElementById('saveUpdateBtn').disabled = false;
+            // Condition tags: visible on Assigned + In Progress, editable only on Assigned
+            var condSection = document.getElementById('condTagsSection');
+            if (condSection) {
+                condSection.style.display = (currentStatus === 'Assigned' || currentStatus === 'In Progress') ? '' : 'none';
+                var readOnly = currentStatus !== 'Assigned';
+                var editDiv = document.getElementById('condTagsEdit');
+                var roDiv   = document.getElementById('condTagsReadOnly');
+                if (editDiv) editDiv.style.display = readOnly ? 'none' : '';
+                if (roDiv)   roDiv.style.display   = readOnly ? '' : 'none';
+                if (readOnly) renderCondTagsPills();
+            }
+        }
+
+        function initPriorityUI(report) {
+            selectedPriority = (report.priority && report.priority !== '—') ? report.priority : '';
+            selectedCondTags = Array.isArray(report.conditionTags) ? report.conditionTags.slice() : [];
+            window._loadedCondTags = selectedCondTags.slice();
+            if (selectedPriority) selectPriority(selectedPriority);
+            updateCondUI();
+        }
+
+        function renderLoadError(message) {
+            document.getElementById('reportRef').textContent = ref || '—';
+            document.getElementById('infoRef').textContent = ref || '—';
+            document.getElementById('infoDesc').textContent = message;
+            document.getElementById('statusBadgeEl').innerHTML = statusBadgeHtml('Unavailable');
+            document.getElementById('saveUpdateBtn').disabled = true;
+            timelineReport = null;
+            renderTimeline();
+            Utils.showToast(message, 'error', 5000);
+        }
+
+        async function loadReport() {
+            if (!ref) {
+                renderLoadError('No report reference was given. Open a report from the Reports list.');
+                return;
+            }
+            if (typeof Api === 'undefined' || !Api.token()) {
+                renderLoadError('You are not signed in. Please log in to view this report.');
+                return;
+            }
+            try {
+                var json = await Api.get('/api/admin/citizen-reports/' + encodeURIComponent(ref));
+                if (json === null) return; // 401 — Api is redirecting to login
+                if (json && json.success && json.data) {
+                    var report = fromApi(json.data);
+                    ref = json.data.referenceNumber || ref;
+                    render(ref, report);
+                    applyStatusOptions(report.status);
+                    initPriorityUI(report);
+                    return;
+                }
+                renderLoadError('Report ' + ref + ' could not be loaded: ' + ((json && json.message) || 'not found or not assigned to your office.'));
+            } catch (e) {
+                console.error('Report load failed:', e);
+                renderLoadError('Could not reach the server. Check your connection and reload.');
+            }
+        }
+
+        loadReport();
+
+        // ── Save Update ──────────────────────────────────────────────
+        // Reflect a status change in the badge + dropdown (and the Resolved
+        // UI) without reloading the page.
+        function applyStatusLocally(status) {
+            document.getElementById('statusBadgeEl').innerHTML = statusBadgeHtml(status);
+            applyStatusOptions(status);
+            if (timelineReport) {
+                var now = new Date().toISOString();
+                timelineReport.status = status;
+                timelineReport.activityLog.push({ status: Utils.apiStatusValue(status), timestamp: now });
+                if (status === 'Resolved') timelineReport.resolvedAt = now;
+                renderTimeline();
+            }
+            if (status === 'Resolved') {
+                document.getElementById('successBanner').classList.add('show');
+            }
+        }
+
+        async function saveUpdate() {
+            var status = getSelectedStatus();
+            var remarks = document.getElementById('remarksInput').value.trim();
+            if (!currentStatus) { Utils.showToast('The report has not loaded; nothing was saved.', 'error'); return; }
+
+            var statusChanged = status !== currentStatus;
+            var tagsChanged = JSON.stringify(selectedCondTags.slice().sort()) !==
+                JSON.stringify((window._loadedCondTags || []).slice().sort());
+
+            if (!statusChanged && !tagsChanged) {
+                Utils.showToast('No changes to save.', 'info'); return;
+            }
+            if (statusChanged && (OFFICE_NEXT[currentStatus] || []).indexOf(status) === -1) {
+                Utils.showToast('"' + status + '" is not an allowed next step.', 'error'); return;
+            }
+            // Remarks required only when changing status
+            if (statusChanged && !remarks) { Utils.showToast('Please add remarks before saving.', 'error'); return; }
+
+            const btn = document.getElementById('saveUpdateBtn');
+            btn.disabled = true;
+
+            // Save condition tags if changed.
+            // The /priority endpoint requires 'priority' as a required field,
+            // so we always send the current loaded priority alongside the tags.
+            if (tagsChanged) {
+                var priorityToSend = (window._loadedPriority && window._loadedPriority !== '—')
+                    ? window._loadedPriority : 'Low';
+                var tagsResult = await Api.action('POST',
+                    '/api/admin/citizen-reports/' + encodeURIComponent(reportId) + '/priority', {
+                        priority: priorityToSend,
+                        condition_tags: selectedCondTags,
+                    }, { loading: 'Saving tags…' });
+                if (tagsResult && tagsResult.success) {
+                    window._loadedCondTags = selectedCondTags.slice();
+                }
+            }
+
+            // Save status if changed
+            if (statusChanged) {
+                const json = await Api.action('POST',
+                    '/api/admin/citizen-reports/' + encodeURIComponent(ref) + '/status', {
+                        status: Utils.apiStatusValue(status),
+                        description: remarks,
+                    }, { loading: 'Saving update…', success: 'Report updated.' });
+                if (json && json.success) applyStatusLocally(status);
+            } else {
+                Utils.showToast('Tags saved.', 'success');
+            }
+
+            btn.disabled = false;
+            document.getElementById('remarksInput').value = '';
+            document.getElementById('charCount').textContent = '0/500';
+        }
+
+        // ── After photo ───────────────────────────────────────────────
+        var reportId = null; // numeric id, set once the report has loaded
+
+        function showAfterPhoto(url) {
+            const img = document.getElementById('afterPhoto');
+            img.style.display = url ? 'block' : 'none';
+            if (url) img.src = url;
+            document.getElementById('afterPhotoEmpty').style.display = url ? 'none' : 'flex';
+            document.getElementById('afterPhotoLabel').textContent = url ? 'Replace After Photo' : 'Upload After Photo';
+        }
+
+        async function uploadAfterPhoto(input) {
+            const file = input.files[0];
+            input.value = ''; // choosing the same file again must fire again
+            if (!file || !reportId) return;
+            if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+                return Utils.showToast('Choose a JPG, PNG or WebP photo.', 'error');
+            }
+            if (file.size > 5 * 1024 * 1024) return Utils.showToast('The photo must be 5 MB or smaller.', 'error');
+
+            const btn = document.getElementById('afterPhotoBtn');
+            btn.disabled = true;
+            try {
+                const body = new FormData();
+                body.append('photo', file);
+                const headers = Api.headers();
+                delete headers['Content-Type']; // the browser sets the multipart boundary
+                const res = await fetch('/api/admin/citizen-reports/' + reportId + '/after-photo', { method: 'POST', headers, body });
+                const json = await Api._handle(res);
+                if (json === null) return;
+                Utils.showToast(json.message || 'Upload failed.', json.success ? 'success' : 'error', json.success ? 3000 : 5000);
+                if (json.success) showAfterPhoto(json.data.afterImageUrl);
+            } catch (e) {
+                Utils.showToast('Upload failed. Check your connection.', 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // ── Progress Timeline ────────────────────────────────────────
+        // Built from the report's activityLog (title, description, status,
+        // timestamp). Steps before the current status are done, the current
+        // one is highlighted, later ones show "Pending". A step with no
+        // matching activity shows no date (never a made-up one).
+        function renderTimeline() {
+            var wrap = document.getElementById('progressTimeline');
+            if (!wrap) return;
+            var tr = timelineReport;
+            if (!tr) {
+                wrap.innerHTML = '<div class="timeline-date">Timeline unavailable.</div>';
+                return;
+            }
+            var steps = [
+                { label: 'Submitted', statuses: ['Submitted', 'Pending Validation'] },
+                { label: 'Validated', statuses: ['Approved'] },
+                { label: 'Assigned to CEO', statuses: ['Assigned to Office'] },
+                { label: 'In Progress', statuses: ['In Progress'] },
+                { label: 'Resolved', statuses: ['Resolved'] }
+            ];
+            var last = steps.length - 1;
+            var acts = Array.isArray(tr.activityLog) ? tr.activityLog : [];
+            var raw = Utils.apiStatusValue(tr.status);
+            var reached = 0;
+            steps.forEach(function(s, i) {
+                if (s.statuses.indexOf(raw) !== -1) reached = i;
+            });
+
+            wrap.innerHTML = steps.map(function(s, i) {
+                // activityLog is oldest-first: take the first entry for this step
+                var act = acts.find(function(a) {
+                    return a && s.statuses.indexOf(a.status) !== -1;
+                });
+                var ts = (i === 0 ? tr.submittedAt : null) || (act && act.timestamp) ||
+                    (i === last ? tr.resolvedAt : null);
+                if (i > reached) ts = null;
+                var done = i < reached || (i === reached && i === last);
+                var current = i === reached && !done;
+                var dateHtml = ts ? Utils.esc(Utils.shortDate(ts)) + '<br>' + Utils.esc(Utils.shortTime(ts)) :
+                    (i > reached ? 'Pending' : '');
+                return '<div class="timeline-step' + (done ? ' done' : (current ? ' current' : '')) + '">' +
+                    '<div class="timeline-node">' +
+                    (done ? '<span class="material-symbols-outlined">check</span>' : String(i + 1)) +
+                    '</div>' +
+                    '<div class="timeline-label">' + Utils.esc(s.label) + '</div>' +
+                    (dateHtml ? '<div class="timeline-date">' + dateHtml + '</div>' : '') +
+                    (current ? '<div class="timeline-current-label">Current</div>' : '') +
+                    '</div>';
+            }).join('');
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,420 @@
+/* Table Container */
+.table-container {
+  overflow-x: auto;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--gray-200);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-sm);
+  min-width: 600px;
+}
+
+.data-table thead tr {
+  background: var(--gray-50);
+  border-bottom: 1px solid var(--gray-200);
+}
+
+.data-table th {
+  padding: 12px 16px;
+  text-align: left;
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--gray-500);
+  white-space: nowrap;
+}
+
+.data-table tbody tr {
+  border-bottom: 1px solid var(--gray-100);
+  transition: var(--transition-fast);
+}
+
+.data-table tbody tr:last-child {
+  border-bottom: none;
+}
+
+.data-table tbody tr:hover {
+  background: var(--gray-50);
+}
+
+.data-table td {
+  padding: 14px 16px;
+  color: var(--gray-700);
+  vertical-align: middle;
+}
+
+/* Change 162: on a laptop (1280 px) Pending and Resolved were wider than
+   their box, so the Actions column (View / Assign) was out of sight to the
+   right. Cells are a little tighter there, and a table whose last column is
+   "Actions" (data-actions, set by js/utils.js) keeps that column pinned to
+   the right edge while the rest scrolls. */
+@media (min-width: 641px) and (max-width: 1440px) {
+  .data-table th, .data-table td { padding-left: 10px; padding-right: 10px; }
+  .data-table th { white-space: normal; } /* 'SUBMITTED DATE' may take two lines */
+}
+@media (min-width: 641px) {
+  .data-table[data-actions] tr > :last-child {
+    position: sticky;
+    right: 0;
+    background: var(--white);
+    box-shadow: -8px 0 8px -8px rgba(0, 0, 0, 0.25);
+  }
+  .data-table[data-actions] thead tr > :last-child { background: var(--gray-50); }
+  .data-table[data-actions] tbody tr:hover > :last-child { background: var(--gray-50); }
+}
+
+/* Table Photo */
+.table-photo {
+  width: 48px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  background: var(--gray-100);
+  flex-shrink: 0;
+}
+
+.table-photo-placeholder {
+  width: 48px;
+  height: 40px;
+  border-radius: var(--radius-sm);
+  background: var(--gray-100);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.table-photo-placeholder .material-symbols-outlined {
+  font-size: 20px;
+  color: var(--gray-500);
+}
+
+/* Issue cell */
+.table-issue {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.table-issue-name {
+  font-weight: 600;
+  color: var(--gray-900);
+  font-size: var(--font-size-sm);
+}
+
+.table-issue-desc {
+  font-size: var(--font-size-xs);
+  color: var(--gray-500);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Report cell with photo */
+.report-cell {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.report-cell-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.report-ref {
+  font-size: var(--font-size-xs);
+  color: var(--gray-500);
+  font-weight: 500;
+}
+
+.report-date-sub {
+  font-size: var(--font-size-xs);
+  color: var(--gray-500);
+}
+
+/* Submitter cell */
+.submitter-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.submitter-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--radius-full);
+  background: var(--gray-200);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--gray-500);
+}
+
+.submitter-avatar .material-symbols-outlined { font-size: 16px; }
+
+.submitter-info { display: flex; flex-direction: column; }
+
+.submitter-name {
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  color: var(--gray-700);
+}
+
+.submitter-phone {
+  font-size: 11px;
+  color: var(--gray-500);
+}
+
+/* Office cell */
+.office-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  color: var(--gray-700);
+}
+
+.office-cell .material-symbols-outlined {
+  font-size: 16px;
+  color: var(--gray-500);
+  flex-shrink: 0;
+}
+
+/* Actions cell */
+.actions-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Table pagination */
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-top: 1px solid var(--gray-200);
+  background: var(--white);
+}
+@media (max-width: 720px) { .table-footer { flex-wrap: wrap; gap: 10px; } .table-footer > div { flex-wrap: wrap; } }
+
+.table-showing {
+  font-size: var(--font-size-sm);
+  color: var(--gray-500);
+}
+
+.pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.page-gap { padding: 0 4px; color: var(--gray-500); }
+
+.page-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+  cursor: pointer;
+  transition: var(--transition-fast);
+  border: 1.5px solid var(--gray-200);
+  background: var(--white);
+  color: var(--gray-700);
+}
+
+.page-btn:hover {
+  background: var(--gray-100);
+  border-color: var(--gray-300);
+}
+
+.page-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--on-accent);
+}
+
+.page-btn .material-symbols-outlined { font-size: 16px; }
+
+.per-page-select {
+  height: 32px;
+  padding: 0 8px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  color: var(--gray-700);
+  background: var(--white);
+  cursor: pointer;
+}
+
+/* Toolbar (search + filters) */
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.search-input-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 200px;
+  max-width: 320px;
+}
+
+.search-input-wrap .material-symbols-outlined {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 18px;
+  color: var(--gray-500);
+  pointer-events: none;
+}
+
+.search-input {
+  width: 100%;
+  height: 38px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  padding: 0 14px 0 38px;
+  font-size: var(--font-size-sm);
+  color: var(--gray-800);
+  background: var(--white);
+  transition: var(--transition);
+}
+
+.search-input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--primary-light);
+}
+
+.search-input::placeholder { color: var(--gray-500); }
+
+.filter-select {
+  height: 38px;
+  padding: 0 32px 0 12px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  color: var(--gray-700);
+  background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239CA3AF' stroke-width='2'%3E%3Cpolyline points='6,9 12,15 18,9'/%3E%3C/svg%3E") no-repeat right 8px center / 16px;
+  appearance: none;
+  cursor: pointer;
+  transition: var(--transition);
+  min-width: 130px;
+}
+
+.filter-select:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+/* Date filters with a visible "From" / "To" (change 153): an empty date box
+   shows no hint on Android, so nobody could tell what the two boxes were. */
+.filter-date-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--gray-600);
+}
+.filter-select.filter-date-input {
+  appearance: auto;
+  -webkit-appearance: auto;
+  background-image: none;
+  padding-right: 10px;
+  min-width: 140px;
+}
+[data-theme="dark"] .filter-date-input { color-scheme: dark; }
+@media (max-width: 768px) {
+  .filter-date-field > span { min-width: 40px; }
+  .filter-date-field .filter-date-input { flex: 1 1 auto; min-width: 0; }
+}
+
+.date-filter {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 12px;
+  border: 1.5px solid var(--gray-200);
+  border-radius: var(--radius-md);
+  font-size: var(--font-size-sm);
+  color: var(--gray-700);
+  background: var(--white);
+  /* A summary of the chosen dates, not a button (change 161). */
+  cursor: default;
+  white-space: nowrap;
+}
+
+.date-filter .material-symbols-outlined {
+  font-size: 16px;
+  color: var(--gray-500);
+}
+
+/* Phones (change 146): each row of a .data-table is shown as a card; every
+   cell shows its column name (data-label, filled from the table head by
+   js/utils.js) on the left and its value on the right. */
+@media (max-width: 640px) {
+  .table-container { border: 0; border-radius: 0; overflow: visible; }
+  .data-table { min-width: 0; }
+  .data-table thead { display: none; }
+  .data-table, .data-table tbody, .data-table tr, .data-table td { display: block; width: 100%; }
+  .data-table tr {
+    border: 1px solid var(--gray-200);
+    border-radius: var(--radius-lg);
+    padding: 6px 12px;
+    margin-bottom: 10px;
+  }
+  .data-table tbody tr:hover { border-radius: var(--radius-lg); }
+  /* Change 149: a grid, not a flex row, so a cell with several pieces (an
+     office name with its phone and email, a name with a date) stacks them on
+     the right instead of squeezing them side by side; long words such as
+     email addresses wrap instead of running off the card. */
+  .data-table td {
+    display: grid;
+    grid-template-columns: fit-content(45%) minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 0;
+    align-items: center;
+    justify-items: end;
+    padding: 7px 0;
+    border: 0;
+    border-bottom: 1px solid var(--gray-100);
+    text-align: right;
+    white-space: normal;
+    max-width: none !important;
+    overflow-wrap: anywhere;
+  }
+  .data-table td:last-child { border-bottom: 0; }
+  .data-table td > * { grid-column: 2; min-width: 0; max-width: 100%; }
+  .data-table td > * + * { margin-top: 3px; }
+  .data-table td::before {
+    content: attr(data-label);
+    grid-column: 1;
+    grid-row: 1 / span 6;
+    justify-self: start;
+    text-align: left;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray-500);
+    overflow-wrap: normal;
+  }
+  .data-table td[data-label=""]::before, .data-table td:not([data-label])::before { content: none; }
+  .data-table td[data-label=""], .data-table td:not([data-label]), .data-table td[colspan] { display: block; text-align: center; }
+}

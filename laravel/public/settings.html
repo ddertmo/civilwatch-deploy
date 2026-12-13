@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var role = localStorage.getItem('cw_role');
+        if (!role) {
+            window.location.replace('index.html');
+        } else if (role !== 'super_admin') {
+            window.location.replace(role === 'ceo' ? 'offices/ceo/dashboard.html' : 'offices/cenro/dashboard.html');
+        }
+    })();
+</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings — CIVILWATCH Admin</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/cards.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/tables.css" />
+    <link rel="stylesheet" href="/css/badges.css" />
+    <link rel="stylesheet" href="/css/forms.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <style>
+        /* ── Settings layout ── */
+        .settings-layout {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            gap: 24px;
+            align-items: start;
+        }
+
+        /* ── Left nav panel ── */
+        .settings-nav {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            position: sticky;
+            top: calc(var(--navbar-height) + 20px);
+        }
+
+        .settings-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 16px;
+            cursor: pointer;
+            transition: var(--transition);
+            border-left: 3px solid transparent;
+            text-decoration: none;
+        }
+
+        .settings-nav-item:hover {
+            background: var(--gray-50);
+        }
+
+        .settings-nav-item.active {
+            background: var(--primary-light);
+            border-left-color: var(--primary);
+        }
+
+        .settings-nav-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            background: var(--gray-100);
+        }
+
+        .settings-nav-icon .material-symbols-outlined {
+            font-size: 18px;
+            color: var(--gray-500);
+        }
+
+        .settings-nav-item.active .settings-nav-icon {
+            background: var(--primary-light);
+        }
+
+        .settings-nav-item.active .settings-nav-icon .material-symbols-outlined {
+            color: var(--primary);
+        }
+
+        .settings-nav-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-700);
+        }
+
+        .settings-nav-sub {
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-top: 1px;
+        }
+
+        .settings-nav-item.active .settings-nav-label {
+            color: var(--primary);
+        }
+
+        /* ── Right content panel ── */
+        .settings-content {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            min-height: 500px;
+        }
+
+        .settings-section {
+            display: none;
+        }
+
+        .settings-section.active {
+            display: block;
+        }
+
+        .settings-section-header {
+            padding: 22px 26px 16px;
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+        .settings-section-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .settings-section-sub {
+            font-size: 13px;
+            color: var(--gray-500);
+            margin-top: 3px;
+        }
+
+        .settings-section-body {
+            padding: 24px 26px;
+        }
+
+        /* ── Form grid ── */
+        .settings-form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        .settings-save-row {
+            display: flex;
+            justify-content: flex-end;
+            padding: 16px 26px 22px;
+            border-top: 1px solid var(--gray-100);
+            margin-top: 8px;
+        }
+
+        /* ── Category table ── */
+        .cat-tab-bar {
+            display: flex;
+            gap: 0;
+            border-bottom: 2px solid var(--gray-200);
+            margin-bottom: 20px;
+        }
+
+        .cat-tab {
+            padding: 9px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-500);
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            transition: var(--transition);
+            margin-bottom: -2px;
+            background: none;
+            border-top: none;
+            border-left: none;
+            border-right: none;
+        }
+
+        .cat-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .cat-tab:hover {
+            color: var(--gray-700);
+        }
+
+        .cat-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .cat-row-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-800);
+        }
+
+        .cat-row-desc {
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-top: 1px;
+        }
+
+        .cat-drag-handle {
+            color: var(--gray-300);
+            cursor: grab;
+            display: flex;
+            align-items: center;
+        }
+
+        .cat-drag-handle .material-symbols-outlined {
+            font-size: 20px;
+        }
+
+        /* ── Toggle switch ── */
+        .toggle-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 42px;
+            height: 24px;
+            flex-shrink: 0;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-track {
+            position: absolute;
+            inset: 0;
+            background: var(--gray-300);
+            border-radius: var(--radius-full);
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .toggle input:checked~.toggle-track {
+            background: var(--status-resolved);
+        }
+
+        .toggle-thumb {
+            position: absolute;
+            left: 3px;
+            top: 3px;
+            width: 18px;
+            height: 18px;
+            background: #fff;
+            border-radius: 50%;
+            transition: left 0.2s;
+            pointer-events: none;
+        }
+
+        .toggle input:checked~.toggle-thumb {
+            left: 21px;
+        }
+
+        .toggle-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gray-600);
+        }
+
+        /* ── Offices table ── */
+        .office-type-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: var(--radius-full);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .office-type-badge.infra {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .office-type-badge.env {
+            background: var(--status-resolved-bg);
+            color: var(--status-resolved);
+        }
+
+        .office-type-badge.gen {
+            background: var(--gray-100);
+            color: var(--gray-600);
+        }
+
+        /* ── Notification table ── */
+        .notif-settings-table th,
+        .notif-settings-table td {
+            padding: 12px 14px;
+            vertical-align: middle;
+        }
+
+        .notif-settings-table th {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--gray-500);
+            text-align: center;
+        }
+
+        .notif-settings-table th:first-child {
+            text-align: left;
+        }
+
+        .notif-settings-table td:last-child {
+            text-align: center;
+        }
+
+        .notif-event-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .notif-event-icon .material-symbols-outlined {
+            font-size: 16px;
+        }
+
+        /* ── Security section ── */
+        .security-group {
+            margin-bottom: 28px;
+        }
+
+        .security-group-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--gray-700);
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+        .security-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 11px 0;
+            border-bottom: 1px solid var(--gray-50);
+        }
+
+        .security-row:last-child {
+            border-bottom: none;
+        }
+
+        .security-row-left {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .security-row-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .security-row-sub {
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-top: 2px;
+        }
+
+        .security-select {
+            padding: 6px 12px;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-sm);
+            font-size: 13px;
+            color: var(--gray-700);
+            background: var(--white);
+            min-width: 140px;
+        }
+
+        /* ── System logs ── */
+        .log-activity-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 9px;
+            border-radius: var(--radius-full);
+            font-size: 11px;
+            font-weight: 600;
+        }
+
+        .log-activity-badge.login {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .log-activity-badge.validate {
+            background: var(--status-pending-bg);
+            color: var(--status-pending);
+        }
+
+        .log-activity-badge.assign {
+            background: var(--status-assigned-bg);
+            color: var(--status-assigned);
+        }
+
+        .log-activity-badge.update {
+            background: var(--status-inprogress-bg);
+            color: var(--status-inprogress);
+        }
+
+        .log-activity-badge.logout {
+            background: var(--gray-100);
+            color: var(--gray-500);
+        }
+
+        /* ── About section ── */
+        .about-logo-wrap {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        .about-logo-icon {
+            width: 68px;
+            height: 68px;
+            border-radius: var(--radius-lg);
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: var(--shadow-md);
+        }
+
+        .about-logo-icon .material-symbols-outlined {
+            font-size: 36px;
+            color: #fff;
+        }
+
+        .about-system-name {
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--gray-900);
+        }
+
+        .about-system-place {
+            font-size: 14px;
+            color: var(--gray-500);
+            margin-top: 2px;
+        }
+
+        .about-version {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 3px 10px;
+            border-radius: var(--radius-full);
+            font-size: 12px;
+            font-weight: 700;
+            margin-top: 6px;
+        }
+
+        .about-desc {
+            font-size: 13px;
+            color: var(--gray-600);
+            line-height: 1.7;
+            max-width: 560px;
+            margin-bottom: 24px;
+        }
+
+        .about-credits-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .about-credit-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .about-credit-row .material-symbols-outlined {
+            font-size: 17px;
+            color: var(--gray-500);
+            margin-top: 1px;
+            flex-shrink: 0;
+        }
+
+        .about-credit-label {
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-bottom: 1px;
+        }
+
+        .about-credit-val {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-700);
+        }
+
+        .about-copyright {
+            font-size: 12px;
+            color: var(--gray-500);
+            padding: 14px 0;
+            border-top: 1px solid var(--gray-100);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .about-copyright .material-symbols-outlined {
+            font-size: 15px;
+        }
+
+        .about-notice {
+            background: var(--primary-light);
+            border: 1px solid var(--status-assigned-border);
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
+            font-size: 12px;
+            color: var(--primary);
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin-top: 16px;
+        }
+
+        .about-notice .material-symbols-outlined {
+            font-size: 17px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* ── Info tip ── */
+        .settings-tip {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            background: var(--primary-light);
+            border: 1px solid var(--status-assigned-border);
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
+            font-size: 12px;
+            color: var(--primary);
+            margin-top: 20px;
+        }
+
+        .settings-tip .material-symbols-outlined {
+            font-size: 17px;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* ── Row action icons ── */
+        .row-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .row-icon-btn {
+            width: 30px;
+            height: 30px;
+            border-radius: var(--radius-sm);
+            background: none;
+            border: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .row-icon-btn:hover {
+            background: var(--gray-100);
+        }
+
+        .row-icon-btn .material-symbols-outlined {
+            font-size: 16px;
+        }
+
+        .row-icon-btn.edit {
+            color: var(--gray-500);
+        }
+
+        .row-icon-btn.delete {
+            color: #EF4444;
+            border-color: #FECACA;
+        }
+
+        .row-icon-btn.delete:hover {
+            background: #FEE2E2;
+        }
+
+        /* Dark mode */
+        [data-theme="dark"] .settings-nav {
+            background: #1E2330;
+            border-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .settings-nav-item:hover {
+            background: var(--gray-100);
+        }
+
+        [data-theme="dark"] .settings-nav-item.active {
+            background: rgba(77, 142, 255, 0.12);
+            border-left-color: var(--primary);
+        }
+
+        [data-theme="dark"] .settings-nav-icon {
+            background: var(--gray-200);
+        }
+
+        [data-theme="dark"] .settings-nav-item.active .settings-nav-icon {
+            background: rgba(77, 142, 255, 0.15);
+        }
+
+        [data-theme="dark"] .settings-nav-label {
+            color: var(--gray-700);
+        }
+
+        [data-theme="dark"] .settings-nav-item.active .settings-nav-label {
+            color: var(--primary);
+        }
+
+        [data-theme="dark"] .settings-content {
+            background: #1E2330;
+            border-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .settings-section-header {
+            border-bottom-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .settings-section-title {
+            color: var(--gray-900);
+        }
+
+        [data-theme="dark"] .settings-save-row {
+            border-top-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .cat-tab-bar {
+            border-bottom-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .cat-row-name {
+            color: var(--gray-800);
+        }
+
+        [data-theme="dark"] .security-group-title {
+            color: var(--gray-700);
+            border-bottom-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .security-row {
+            border-bottom-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .security-row-label {
+            color: var(--gray-700);
+        }
+
+        [data-theme="dark"] .security-select {
+            background: var(--gray-100);
+            border-color: var(--gray-200);
+            color: var(--gray-800);
+        }
+
+        [data-theme="dark"] .toggle-track {
+            background: var(--gray-300);
+        }
+
+        [data-theme="dark"] .about-system-name {
+            color: var(--gray-900);
+        }
+
+        [data-theme="dark"] .about-copyright {
+            border-top-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .about-notice {
+            background: rgba(77, 142, 255, 0.1);
+            border-color: rgba(77, 142, 255, 0.25);
+        }
+
+        [data-theme="dark"] .settings-tip {
+            background: rgba(77, 142, 255, 0.1);
+            border-color: rgba(77, 142, 255, 0.25);
+        }
+
+        [data-theme="dark"] .row-icon-btn {
+            border-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .row-icon-btn:hover {
+            background: var(--gray-100);
+        }
+
+        [data-theme="dark"] .office-type-badge.gen {
+            background: var(--gray-200);
+            color: var(--gray-600);
+        }
+        @media (max-width: 820px) {
+            .settings-layout, .settings-form-grid { grid-template-columns: minmax(0, 1fr); }
+            .settings-nav { position: static; }
+        }
+    </style>
+</head>
+
+<body data-page="settings">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+
+                <!-- Header -->
+                <div class="page-header">
+                    <h1 class="page-title">Settings</h1>
+                    <p class="page-subtitle">Configure system preferences and manage platform settings.</p>
+                </div>
+
+                <div class="settings-layout">
+
+                    <!-- ── Left Nav ── -->
+                    <nav class="settings-nav">
+                        <div class="settings-nav-item active" onclick="switchSection('general', this)">
+                            <div class="settings-nav-icon"><span class="material-symbols-outlined">settings</span></div>
+                            <div>
+                                <div class="settings-nav-label">General</div>
+                                <div class="settings-nav-sub">Basic system information</div>
+                            </div>
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSection('categories', this)">
+                            <div class="settings-nav-icon"><span class="material-symbols-outlined">category</span></div>
+                            <div>
+                                <div class="settings-nav-label">Report Categories</div>
+                                <div class="settings-nav-sub">Manage report categories</div>
+                            </div>
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSection('offices', this)">
+                            <div class="settings-nav-icon"><span class="material-symbols-outlined">business</span></div>
+                            <div>
+                                <div class="settings-nav-label">Government Offices</div>
+                                <div class="settings-nav-sub">Manage offices and departments</div>
+                            </div>
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSection('notifications', this)">
+                            <div class="settings-nav-icon"><span class="material-symbols-outlined">notifications</span></div>
+                            <div>
+                                <div class="settings-nav-label">Notification Settings</div>
+                                <div class="settings-nav-sub">Configure notification preferences</div>
+                            </div>
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSection('security', this)">
+                            <div class="settings-nav-icon"><span class="material-symbols-outlined">shield</span></div>
+                            <div>
+                                <div class="settings-nav-label">Security</div>
+                                <div class="settings-nav-sub">Security and access control</div>
+                            </div>
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSection('logs', this)">
+                            <div class="settings-nav-icon"><span class="material-symbols-outlined">receipt_long</span></div>
+                            <div>
+                                <div class="settings-nav-label">System Logs</div>
+                                <div class="settings-nav-sub">View system activity logs</div>
+                            </div>
+                        </div>
+                        <div class="settings-nav-item" onclick="switchSection('about', this)">
+                            <div class="settings-nav-icon"><span class="material-symbols-outlined">info</span></div>
+                            <div>
+                                <div class="settings-nav-label">About System</div>
+                                <div class="settings-nav-sub">System information and credits</div>
+                            </div>
+                        </div>
+                    </nav>
+
+                    <!-- ── Right Content ── -->
+                    <div class="settings-content">
+
+                        <!-- ══ 1. GENERAL ══ -->
+                        <div class="settings-section active" id="section-general">
+                            <div class="settings-section-header">
+                                <div class="settings-section-title">General</div>
+                                <div class="settings-section-sub">Basic system information</div>
+                            </div>
+                            <div class="settings-section-body">
+                                <div class="settings-form-grid">
+                                    <div class="form-group">
+                                        <label class="form-label">System Name
+                                        <input type="text" class="form-input" data-setting="system_name" maxlength="40" /></label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Date Format
+                                        <select class="form-select" data-setting="date_format"><option value="long">May 21, 2026</option><option value="mdy">05/21/2026 (MM/DD/YYYY)</option><option value="dmy">21/05/2026 (DD/MM/YYYY)</option><option value="iso">2026-05-21 (YYYY-MM-DD)</option></select></label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Time Format
+                                        <select class="form-select" data-setting="time_format"><option value="12">12-Hour (AM/PM)</option><option value="24">24-Hour</option></select></label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">High priority: days to resolve
+                                        <input type="number" class="form-input" data-setting="target_days_high" data-number min="1" max="365" step="1" /></label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Medium priority: days to resolve
+                                        <input type="number" class="form-input" data-setting="target_days_medium" data-number min="1" max="365" step="1" /></label>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">Low priority: days to resolve
+                                        <input type="number" class="form-input" data-setting="target_days_low" data-number min="1" max="365" step="1" /></label>
+                                    </div>
+                                </div>
+                                <div class="settings-tip">
+                                    <span class="material-symbols-outlined">info</span>
+                                    Days are counted from the moment a report is assigned to its office. Changing them applies to reports already being worked on.
+                                </div>
+                            </div>
+                            <div class="settings-save-row">
+                                <button type="button" class="btn btn-primary" data-save="general" disabled>
+                                    <span class="material-symbols-outlined">save</span> Save Changes
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ══ 2. REPORT CATEGORIES ══ -->
+                        <div class="settings-section" id="section-categories">
+                            <div class="settings-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                                <div>
+                                    <div class="settings-section-title">Report Categories</div>
+                                    <div class="settings-section-sub">What citizens can choose when they submit a report.</div>
+                                </div>
+                                <button type="button" class="btn btn-primary" id="addConcernBtn"><span class="material-symbols-outlined">add</span> Add Category</button>
+                            </div>
+                            <div class="settings-section-body">
+                                <div class="cat-tab-bar">
+                                    <button type="button" class="cat-tab active" onclick="switchCatTab('infra', this)">Infrastructure</button>
+                                    <button type="button" class="cat-tab" onclick="switchCatTab('env', this)">Environmental</button>
+                                </div>
+                                <div id="cat-infra">
+                                    <div class="table-container" style="border:none;padding:0;">
+                                        <table class="data-table">
+                                            <thead><tr><th style="width:84px;">ORDER</th><th>CATEGORY</th><th>DESCRIPTION</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+                                            <tbody id="infraCatBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div id="cat-env" style="display:none;">
+                                    <div class="table-container" style="border:none;padding:0;">
+                                        <table class="data-table">
+                                            <thead><tr><th style="width:84px;">ORDER</th><th>CATEGORY</th><th>DESCRIPTION</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+                                            <tbody id="envCatBody"></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                <div class="settings-tip">
+                                    <span class="material-symbols-outlined">info</span>
+                                    Changes reach the app the next time a citizen opens the report form. Existing reports are never changed.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ══ 3. GOVERNMENT OFFICES ══ -->
+                        <div class="settings-section" id="section-offices">
+                            <div class="settings-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                                <div>
+                                    <div class="settings-section-title">Government Offices</div>
+                                    <div class="settings-section-sub">Offices that work on reports, and contact offices.</div>
+                                </div>
+                                <button type="button" class="btn btn-primary" id="addOfficeBtn"><span class="material-symbols-outlined">add</span> Add Office</button>
+                            </div>
+                            <div class="settings-section-body">
+                                <div class="table-container" style="border:none;padding:0;">
+                                    <table class="data-table">
+                                        <thead><tr><th>OFFICE NAME</th><th>CODE</th><th>TYPE</th><th>REPORTS</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+                                        <tbody id="officesBody"></tbody>
+                                    </table>
+                                </div>
+                                <div class="settings-tip">
+                                    <span class="material-symbols-outlined">info</span>
+                                    Only active offices with a staff login (CEO and CENRO) can be assigned reports. An office with unresolved reports cannot be deactivated.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ══ 4. NOTIFICATION SETTINGS ══ -->
+                        <div class="settings-section" id="section-notifications">
+                            <div class="settings-section-header">
+                                <div class="settings-section-title">Notification Settings</div>
+                                <div class="settings-section-sub">Which events notify the citizen in the app.</div>
+                            </div>
+                            <div class="settings-section-body">
+                                <div class="security-group">
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Report submitted</div>
+                                            <div class="security-row-sub">The report was received and waits for validation</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox" data-setting="notify_pending" aria-label="Report submitted" /><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+                                    </div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Report validated</div>
+                                            <div class="security-row-sub">The report was approved or rejected</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox" data-setting="notify_validated" aria-label="Report validated" /><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+                                    </div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Report assigned</div>
+                                            <div class="security-row-sub">The report was assigned to an office</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox" data-setting="notify_assigned" aria-label="Report assigned" /><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+                                    </div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Work started</div>
+                                            <div class="security-row-sub">The report moved to In Progress</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox" data-setting="notify_in_progress" aria-label="Work started" /><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+                                    </div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Report resolved</div>
+                                            <div class="security-row-sub">The report was marked as resolved</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox" data-setting="notify_resolved" aria-label="Report resolved" /><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+                                    </div>
+                                </div>
+                                <div class="settings-tip">
+                                    <span class="material-symbols-outlined">info</span>
+                                    Turning one off only stops the notification. The report and its history are still updated.
+                                </div>
+                            </div>
+                            <div class="settings-save-row">
+                                <button type="button" class="btn btn-primary" data-save="notifications" disabled>
+                                    <span class="material-symbols-outlined">save</span> Save Changes
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ══ 5. SECURITY ══ -->
+                        <div class="settings-section" id="section-security">
+                            <div class="settings-section-header">
+                                <div class="settings-section-title">Security</div>
+                                <div class="settings-section-sub">Staff passwords and sessions.</div>
+                            </div>
+                            <div class="settings-section-body">
+                                <div class="security-group">
+                                    <div class="security-group-title">Password Policy (new staff passwords)</div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Minimum password length</div>
+                                            <div class="security-row-sub">Never below 8 characters.</div>
+                                        </div>
+                                        <select class="security-select" data-setting="password_min" data-number aria-label="Minimum password length"><option value="8">8 characters</option><option value="10">10 characters</option><option value="12">12 characters</option></select>
+                                    </div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Require uppercase letters</div>
+                                            <div class="security-row-sub">At least one uppercase letter.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox" data-setting="password_uppercase" aria-label="Require uppercase letters" /><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+                                    </div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Require numbers</div>
+                                            <div class="security-row-sub">At least one number.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox" data-setting="password_number" aria-label="Require numbers" /><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+                                    </div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Require special characters</div>
+                                            <div class="security-row-sub">At least one character such as ! or #.</div>
+                                        </div>
+                                        <label class="toggle"><input type="checkbox" data-setting="password_special" aria-label="Require special characters" /><div class="toggle-track"></div><div class="toggle-thumb"></div></label>
+                                    </div>
+                                </div>
+                                <div class="security-group">
+                                    <div class="security-group-title">Session Settings</div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">Automatic logout (inactivity)</div>
+                                            <div class="security-row-sub">Signs staff out of this panel when they stop using it.</div>
+                                        </div>
+                                        <select class="security-select" data-setting="idle_logout_minutes" data-number aria-label="Automatic logout"><option value="15">15 minutes</option><option value="20">20 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="0">Never</option></select>
+                                    </div>
+                                </div>
+                                <div class="security-group">
+                                    <div class="security-group-title">My Account</div>
+                                    <div class="security-row">
+                                        <div class="security-row-left">
+                                            <div class="security-row-label">My password</div>
+                                            <div class="security-row-sub">Changing it signs you out on every other device.</div>
+                                        </div>
+                                        <button type="button" class="btn btn-secondary" id="changePasswordBtn">Change password</button>
+                                    </div>
+                                </div>
+                                <div class="settings-tip">
+                                    <span class="material-symbols-outlined">info</span>
+                                    Office staff can only ever see reports assigned to their own office. The server always enforces this.
+                                </div>
+                            </div>
+                            <div class="settings-save-row">
+                                <button type="button" class="btn btn-primary" data-save="security" disabled>
+                                    <span class="material-symbols-outlined">save</span> Save Changes
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ══ 6. SYSTEM LOGS ══ -->
+                        <div class="settings-section" id="section-logs">
+                            <div class="settings-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                                <div>
+                                    <div class="settings-section-title">System Logs</div>
+                                    <div class="settings-section-sub">Staff activity. Entries cannot be edited or deleted here.</div>
+                                </div>
+                                <button type="button" class="btn btn-secondary" id="exportLogsBtn" style="gap:6px;"><span class="material-symbols-outlined">file_download</span> Export Logs</button>
+                            </div>
+                            <div class="settings-section-body">
+                                <div class="table-toolbar" style="margin-bottom:14px;">
+                                    <div class="search-input-wrap">
+                                        <span class="material-symbols-outlined">search</span>
+                                        <input type="text" class="search-input" id="logSearch" maxlength="100" placeholder="Search logs..." aria-label="Search logs"/>
+                                    </div>
+                                    <select class="filter-select" id="logActivityFilter" aria-label="Activity"><option value="">All activities</option></select>
+                                    <select class="filter-select" id="logUserFilter" aria-label="User"><option value="">All users</option></select>
+                                </div>
+                                <div class="table-container" style="border:none;padding:0;">
+                                    <table class="data-table">
+                                        <thead><tr><th>DATE &amp; TIME</th><th>USER</th><th>ROLE</th><th>ACTIVITY</th><th>DETAILS</th><th>IP ADDRESS</th></tr></thead>
+                                        <tbody id="logsBody"></tbody>
+                                    </table>
+                                </div>
+                                <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;">
+                                    <span id="logShowing" style="font-size:12px;color:var(--gray-600)"></span>
+                                    <div class="pagination" id="logPages"></div>
+                                    <select class="filter-select" id="logPerPage" aria-label="Logs per page"><option value="10">10 / page</option><option value="25">25 / page</option><option value="50">50 / page</option></select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- ══ 7. ABOUT SYSTEM ══ -->
+                        <div class="settings-section" id="section-about">
+                            <div class="settings-section-header">
+                                <div class="settings-section-title">About System</div>
+                                <div class="settings-section-sub">System information and credits.</div>
+                            </div>
+                            <div class="settings-section-body">
+                                <div class="about-logo-wrap">
+                                    <div class="about-logo-icon">
+                                        <span class="material-symbols-outlined">shield</span>
+                                    </div>
+                                    <div>
+                                        <div class="about-system-name">CIVILWATCH</div>
+                                        <div class="about-system-place">Digos City</div>
+                                        <div class="about-version">
+                                            <span class="material-symbols-outlined" style="font-size:13px">verified</span>
+                                            Version 1.0.0
+                                        </div>
+                                    </div>
+                                </div>
+                                <p class="about-desc">
+                                    A Geotagged Community Infrastructure and Environmental Incident Reporting, Management, and
+                                    Monitoring System for Digos City.
+                                </p>
+                                <div class="about-credits-grid">
+                                    <div class="about-credit-row">
+                                        <span class="material-symbols-outlined">person</span>
+                                        <div>
+                                            <div class="about-credit-label">Developed By</div>
+                                            <div class="about-credit-val">Renz Justine Y. Borinaga</div>
+                                            <div class="about-credit-val">Jhon Carlo Mag-Usara</div>
+                                            <div class="about-credit-val">Lawrence Roy P. Sereno</div>
+                                        </div>
+                                    </div>
+                                    <div class="about-credit-row">
+                                        <span class="material-symbols-outlined">school</span>
+                                        <div>
+                                            <div class="about-credit-label">Adviser</div>
+                                            <div class="about-credit-val">Cyvil Dave T. Dasargo, MIT</div>
+                                        </div>
+                                    </div>
+                                    <div class="about-credit-row">
+                                        <span class="material-symbols-outlined">account_balance</span>
+                                        <div>
+                                            <div class="about-credit-label">College</div>
+                                            <div class="about-credit-val">UM Digos College</div>
+                                        </div>
+                                    </div>
+                                    <div class="about-credit-row">
+                                        <span class="material-symbols-outlined">computer</span>
+                                        <div>
+                                            <div class="about-credit-label">Department</div>
+                                            <div class="about-credit-val">Information Technology</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="about-copyright">
+                                    <span class="material-symbols-outlined">copyright</span>
+                                    © 2026 CIVILWATCH. All rights reserved.
+                                </div>
+                                <div class="about-notice">
+                                    <span class="material-symbols-outlined">info</span>
+                                    This system is developed for academic purposes only.
+                                </div>
+                            </div>
+                        </div>
+
+                    </div><!-- end settings-content -->
+                </div><!-- end settings-layout -->
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script src="/js/settings.js"></script>
+</body>
+
+</html>

@@ -1,0 +1,1234 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var role = localStorage.getItem('cw_role');
+        if (!role) {
+            window.location.replace('index.html');
+        } else if (role !== 'super_admin') {
+            window.location.replace(role === 'ceo' ? 'offices/ceo/dashboard.html' : 'offices/cenro/dashboard.html');
+        }
+    })();
+</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Users — CIVILWATCH Admin</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/cards.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/tables.css" />
+    <link rel="stylesheet" href="/css/badges.css" />
+    <link rel="stylesheet" href="/css/forms.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <style>
+        /* ── Stat cards ── */
+        .users-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 22px;
+        }
+
+        .user-stat-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 20px 22px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .user-stat-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .user-stat-icon .material-symbols-outlined {
+            font-size: 26px;
+        }
+
+        .user-stat-icon.total {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .user-stat-icon.active {
+            background: var(--status-resolved-bg);
+            color: var(--status-resolved);
+        }
+
+        .user-stat-icon.admin {
+            background: var(--status-inprogress-bg);
+            color: var(--status-inprogress);
+        }
+
+        .user-stat-icon.staff {
+            background: #F3E8FF;
+            color: #7C3AED;
+        }
+
+        .user-stat-val {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-900);
+            line-height: 1;
+        }
+
+        .user-stat-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-top: 3px;
+        }
+
+        .user-stat-sub {
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-top: 2px;
+        }
+
+        /* ── User avatar ── */
+        .user-avatar-cell {
+            width: 38px;
+            height: 38px;
+            border-radius: var(--radius-full);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 13px;
+            font-weight: 700;
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+        .user-cell {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-cell-name {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-800);
+        }
+
+        .user-cell-email {
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-top: 1px;
+        }
+
+        /* ── Role badge ── */
+        .role-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: var(--radius-full);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .role-badge.admin {
+            background: var(--primary-light);
+            color: var(--primary);
+        }
+
+        .role-badge.staff {
+            background: #F3E8FF;
+            color: #7C3AED;
+        }
+
+        /* ── Status dot ── */
+        .status-dot-wrap {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+
+        .status-dot-green {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--status-resolved);
+            flex-shrink: 0;
+        }
+
+        .status-dot-red {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #EF4444;
+            flex-shrink: 0;
+        }
+
+        /* ── Table actions ── */
+        .user-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-three-dot {
+            width: 30px;
+            height: 30px;
+            border-radius: var(--radius-full);
+            background: none;
+            border: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gray-500);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-three-dot:hover {
+            background: var(--gray-100);
+            color: var(--gray-800);
+        }
+
+        .btn-three-dot .material-symbols-outlined {
+            font-size: 18px;
+        }
+
+        /* ── Slide-in Details Panel ── */
+        .details-panel {
+            position: fixed;
+            top: 0;
+            right: -400px;
+            width: 360px;
+            height: 100vh;
+            background: var(--white);
+            border-left: 1px solid var(--gray-200);
+            box-shadow: var(--shadow-lg);
+            z-index: 800;
+            transition: right 0.3s ease;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .details-panel.open {
+            right: 0;
+        }
+
+        .details-panel-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 20px 16px;
+            border-bottom: 1px solid var(--gray-100);
+            position: sticky;
+            top: 0;
+            background: var(--white);
+            z-index: 1;
+        }
+
+        .details-panel-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .panel-close {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-full);
+            background: none;
+            border: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gray-500);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .panel-close:hover {
+            background: var(--gray-100);
+            color: var(--gray-800);
+        }
+
+        /* ── Panel profile hero ── */
+        .panel-profile {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px 20px 20px;
+            gap: 10px;
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+        .panel-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: var(--radius-full);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: #fff;
+            position: relative;
+        }
+
+        .panel-avatar-dot {
+            position: absolute;
+            bottom: 3px;
+            right: 3px;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid var(--white);
+        }
+
+        .panel-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--gray-900);
+        }
+
+        .panel-office {
+            font-size: 12px;
+            color: var(--gray-500);
+            margin-top: 2px;
+        }
+
+        /* ── Panel sections ── */
+        .panel-section {
+            padding: 18px 20px;
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+        .panel-section:last-of-type {
+            border-bottom: none;
+        }
+
+        .panel-section-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--gray-500);
+            margin-bottom: 12px;
+        }
+
+        .panel-info-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: var(--gray-700);
+            margin-bottom: 9px;
+        }
+
+        .panel-info-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .panel-info-row .material-symbols-outlined {
+            font-size: 17px;
+            color: var(--gray-500);
+            flex-shrink: 0;
+        }
+
+        /* Status chip */
+        .status-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: var(--radius-full);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-chip.active {
+            background: var(--status-resolved-bg);
+            color: var(--status-resolved);
+        }
+
+        .status-chip.inactive {
+            background: #FEE2E2;
+            color: #EF4444;
+        }
+
+        .status-chip-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+        }
+
+        /* Permissions link */
+        .perms-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            color: var(--primary);
+            font-size: 12px;
+            font-weight: 600;
+            text-decoration: none;
+            margin-top: 6px;
+            cursor: pointer;
+        }
+
+        .perms-link:hover {
+            text-decoration: underline;
+        }
+
+        .perms-link .material-symbols-outlined {
+            font-size: 15px;
+        }
+
+        /* Last activity */
+        .activity-log-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 12px;
+            color: var(--gray-600);
+        }
+
+        .activity-log-row .material-symbols-outlined {
+            font-size: 15px;
+            color: var(--gray-500);
+            margin-top: 1px;
+            flex-shrink: 0;
+        }
+
+        /* Panel action buttons */
+        .panel-actions {
+            padding: 16px 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .btn-deactivate {
+            width: 100%;
+            padding: 10px;
+            border: 1.5px solid #EF4444;
+            border-radius: var(--radius-md);
+            background: none;
+            color: #EF4444;
+            font-size: 13px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .btn-deactivate:hover {
+            background: #FEE2E2;
+        }
+
+        .btn-deactivate .material-symbols-outlined {
+            font-size: 17px;
+        }
+
+        .panel-action-row {
+            display: flex;
+            gap: 10px;
+        }
+
+        .panel-action-row .btn {
+            flex: 1;
+            justify-content: center;
+        }
+
+        /* ── Add User Modal ── */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.45);
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-backdrop.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-dialog {
+            position: fixed;
+            inset: 0;
+            z-index: 1001;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+
+        .modal-dialog.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal-dialog .modal-box {
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        /* Dark mode extras */
+        [data-theme="dark"] .user-stat-card {
+            background: #1E2330;
+            border-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .user-stat-icon.staff {
+            background: rgba(124, 58, 237, 0.15);
+            color: #C084FC; /* #7C3AED was 2.5:1 on the dark card (change 152) */
+        }
+
+        [data-theme="dark"] .role-badge.staff {
+            background: rgba(124, 58, 237, 0.15);
+            color: #C084FC;
+        }
+
+        [data-theme="dark"] .details-panel {
+            background: #1E2330;
+            border-left-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .details-panel-header {
+            background: #1E2330;
+            border-bottom-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .panel-profile {
+            border-bottom-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .panel-section {
+            border-bottom-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .panel-name {
+            color: var(--gray-900);
+        }
+
+        [data-theme="dark"] .panel-section-title {
+            color: var(--gray-500);
+        }
+
+        [data-theme="dark"] .panel-info-row {
+            color: var(--gray-700);
+        }
+
+        [data-theme="dark"] .btn-three-dot {
+            border-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .btn-three-dot:hover {
+            background: var(--gray-100);
+        }
+
+        .user-menu {
+            position: fixed;
+            z-index: 1000;
+            min-width: 170px;
+            padding: 6px;
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .user-menu button {
+            display: block;
+            width: 100%;
+            padding: 9px 12px;
+            border: 0;
+            border-radius: 6px;
+            background: none;
+            color: var(--gray-800);
+            font: inherit;
+            font-size: 13px;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .user-menu button:hover, .user-menu button:focus-visible { background: var(--gray-100); }
+        .perms summary { cursor: pointer; }
+        .perms ul { margin: 8px 0 0; padding-left: 18px; font-size: 12px; line-height: 1.6; color: var(--gray-600); }
+    </style>
+</head>
+
+<body data-page="users">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+
+                <!-- Header -->
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Users</h1>
+                        <p class="page-subtitle">Manage system users and their access roles.</p>
+                    </div>
+                </div>
+
+                <!-- Stat Cards -->
+                <div class="users-stats" id="userStatsContainer">
+                    <!-- Skeleton loading cards (replaced with real data after fetch) -->
+                    <div class="user-stat-card sk-card">
+                        <div class="user-stat-icon total">
+                            <span class="material-symbols-outlined">group</span>
+                        </div>
+                        <div>
+                            <div class="user-stat-val sk-box" style="width:50px;height:28px;border-radius:6px;"></div>
+                            <div class="user-stat-label">Total Users</div>
+                            <div class="user-stat-sub">All accounts</div>
+                        </div>
+                    </div>
+                    <div class="user-stat-card sk-card">
+                        <div class="user-stat-icon active">
+                            <span class="material-symbols-outlined">verified_user</span>
+                        </div>
+                        <div>
+                            <div class="user-stat-val sk-box" style="width:50px;height:28px;border-radius:6px;"></div>
+                            <div class="user-stat-label">Active Users</div>
+                            <div class="user-stat-sub">Currently active</div>
+                        </div>
+                    </div>
+                    <div class="user-stat-card sk-card">
+                        <div class="user-stat-icon admin">
+                            <span class="material-symbols-outlined">admin_panel_settings</span>
+                        </div>
+                        <div>
+                            <div class="user-stat-val sk-box" style="width:50px;height:28px;border-radius:6px;"></div>
+                            <div class="user-stat-label">Administrators</div>
+                            <div class="user-stat-sub">With full access</div>
+                        </div>
+                    </div>
+                    <div class="user-stat-card sk-card">
+                        <div class="user-stat-icon staff">
+                            <span class="material-symbols-outlined">person</span>
+                        </div>
+                        <div>
+                            <div class="user-stat-val sk-box" style="width:50px;height:28px;border-radius:6px;"></div>
+                            <div class="user-stat-label">Staff</div>
+                            <div class="user-stat-sub">Limited access</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Toolbar -->
+                <div class="table-toolbar">
+                    <div class="search-input-wrap">
+                        <span class="material-symbols-outlined">search</span>
+                        <input type="text" class="search-input" id="searchInput" placeholder="Search users..." aria-label="Search users"/>
+                    </div>
+                    <select class="filter-select" id="roleFilter" aria-label="Filter by role">
+                        <option value="">All Roles</option>
+                        <option value="Administrator">Administrator</option>
+                        <option value="Staff">Staff</option>
+                    </select>
+                    <select class="filter-select" id="officeFilter" aria-label="Filter by office">
+                        <option value="">All Offices</option>
+                        <option value="City Engineering Office">City Engineering Office</option>
+                        <option value="CENRO">CENRO</option>
+                        <option value="TAPIK Digos">TAPIK Digos</option>
+                    </select>
+                    <select class="filter-select" id="statusFilter" aria-label="Filter by status">
+                        <option value="">All Status</option>
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                    </select>
+                    <button class="btn btn-primary" onclick="openAddUserModal()">
+                        <span class="material-symbols-outlined">person_add</span>
+                        Add User
+                    </button>
+                </div>
+
+                <!-- Table -->
+                <div class="card">
+                    <div class="table-container" style="border:none;">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>USER</th>
+                                    <th>OFFICE</th>
+                                    <th>ROLE</th>
+                                    <th>STATUS</th>
+                                    <th>LAST LOGIN</th>
+                                    <th>ACTIONS</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="table-footer">
+                        <span class="table-showing" id="showingLabel">Showing 1 to 8 of 16 users</span>
+                        <div style="display:flex;align-items:center;gap:12px;">
+                            <div class="pagination" id="pagination"></div>
+                            <select class="per-page-select" aria-label="Rows per page">
+                                <option>10 / page</option>
+                                <option>20 / page</option>
+                                <option>50 / page</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- User Details Slide Panel -->
+    <div class="details-panel" id="detailsPanel">
+        <div class="details-panel-header">
+            <span class="details-panel-title">User Details</span>
+            <button class="panel-close" onclick="closePanel()">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+        <div id="panelContent"></div>
+    </div>
+    <div class="overlay" id="panelOverlay" onclick="closePanel()"></div>
+
+    <!-- Add User Modal -->
+    <div class="modal-backdrop" id="addUserBackdrop" onclick="closeAddUserModal()"></div>
+    <div class="modal-dialog" id="addUserModal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <span class="modal-title">Add New User</span>
+                <button class="modal-close" onclick="closeAddUserModal()">
+                    <span class="material-symbols-outlined">close</span>
+                </button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:14px;">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">First Name</label>
+                        <input type="text" class="form-input" id="addFirstName" maxlength="60" placeholder="e.g. Juan" aria-label="First name"/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Last Name</label>
+                        <input type="text" class="form-input" id="addLastName" maxlength="60" placeholder="e.g. Dela Cruz" aria-label="Last name"/>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" class="form-input" id="addEmail" maxlength="191" placeholder="user@digos.gov.ph" aria-label="Email"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Temporary Password</label>
+                    <input type="password" class="form-input" id="addPassword" minlength="8" autocomplete="new-password" placeholder="At least 8 characters" aria-label="Password"/>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Role</label>
+                        <select class="form-select" id="addRole" aria-label="Role">
+                            <option value="ceo">Staff — City Engineering Office</option>
+                            <option value="cenro">Staff — CENRO</option>
+                            <option value="super_admin">Administrator</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Assigned Office</label>
+                        <select class="form-select" id="addOffice" aria-label="Office">
+                            <option value="City Engineering Office">City Engineering Office</option>
+                            <option value="CENRO">CENRO</option>
+                            <option value="TAPIK Digos">TAPIK Digos</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:20px;">
+                <button class="btn btn-secondary" onclick="closeAddUserModal()">Cancel</button>
+                <button class="btn btn-primary" id="addUserSubmitBtn" onclick="confirmAddUser()">
+                    <span class="material-symbols-outlined">person_add</span>
+                    Add User
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        // Stops data loading below when not signed in (requireAuth redirects)
+        const isAuthed = requireAuth();
+
+        // Avatar backgrounds — taken from the panel palette (css/variables.css)
+        const AVATAR_COLORS = ['#1A56DB', '#047857', '#B45309', '#0E7C7B', '#C2410C', '#1344B5']; // white text stays readable (change 152)
+
+        let usersData = [];
+        let filtered = [];
+        let activeUser = null;
+
+        // ── Map a GET /api/users record into the shape the renderers use ──
+        function mapUser(u) {
+            const active = u.is_active === true || u.is_active === 1 || u.is_active === '1';
+            const lastLogin = u.last_login_at ?
+                `${Utils.shortDate(u.last_login_at)}\n${Utils.shortTime(u.last_login_at)}`.trim() :
+                '—';
+            return {
+                id: u.id ?? '—',
+                name: u.name || '—',
+                email: u.email || '—',
+                office: u.office || '—',
+                roleKey: u.role || '',
+                role: u.role === 'super_admin' ? 'Administrator' : 'Staff',
+                status: active ? 'Active' : 'Inactive',
+                lastLogin,
+                phone: u.phone || '—',
+                activity: u.created_at ? `Account created ${Utils.shortDate(u.created_at)}` : '—',
+            };
+        }
+
+        // ── Load users from server ───────────────────────────────────
+        async function loadUsers() {
+            const tbody = document.getElementById('usersTableBody');
+            tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--gray-500);">Loading users...</td></tr>`;
+            try {
+                const json = await Api.get('/api/users');
+                if (json === null) return; // 401 — Api is redirecting to login
+                if (!json || json.success === false || !Array.isArray(json.data)) {
+                    throw new Error((json && json.message) || 'Failed to load users');
+                }
+                usersData = json.data.map(mapUser);
+                filtered = usersData.slice();
+                render();
+                loadUserStats(usersData);
+            } catch (err) {
+                console.error('Error loading users:', err);
+                usersData = [];
+                filtered = [];
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--gray-500);">Could not load users. ${Utils.esc(err.message)}</td></tr>`;
+                document.getElementById('showingLabel').textContent = 'Showing 0 results';
+                document.getElementById('userStatsContainer').style.opacity = '0.5';
+                Utils.showToast('Failed to load users', 'error');
+            }
+        }
+
+        // ── Render user stats from the loaded user list ─────────────────────────────────
+        function loadUserStats(users) {
+            try {
+                // Calculate stats from mapped user data
+                const total = users.length;
+                const active = users.filter(u => u.status === 'Active').length;
+                const admins = users.filter(u => u.role === 'Administrator').length;
+                const staff = users.filter(u => u.role === 'Staff').length;
+
+                // Replace skeleton with real data
+                document.getElementById('userStatsContainer').innerHTML = `
+              <div class="user-stat-card">
+                <div class="user-stat-icon total">
+                  <span class="material-symbols-outlined">group</span>
+                </div>
+                <div>
+                  <div class="user-stat-val">${total}</div>
+                  <div class="user-stat-label">Total Users</div>
+                  <div class="user-stat-sub">All accounts</div>
+                </div>
+              </div>
+              <div class="user-stat-card">
+                <div class="user-stat-icon active">
+                  <span class="material-symbols-outlined">verified_user</span>
+                </div>
+                <div>
+                  <div class="user-stat-val">${active}</div>
+                  <div class="user-stat-label">Active Users</div>
+                  <div class="user-stat-sub">Currently active</div>
+                </div>
+              </div>
+              <div class="user-stat-card">
+                <div class="user-stat-icon admin">
+                  <span class="material-symbols-outlined">admin_panel_settings</span>
+                </div>
+                <div>
+                  <div class="user-stat-val">${admins}</div>
+                  <div class="user-stat-label">Administrators</div>
+                  <div class="user-stat-sub">With full access</div>
+                </div>
+              </div>
+              <div class="user-stat-card">
+                <div class="user-stat-icon staff">
+                  <span class="material-symbols-outlined">person</span>
+                </div>
+                <div>
+                  <div class="user-stat-val">${staff}</div>
+                  <div class="user-stat-label">Staff</div>
+                  <div class="user-stat-sub">Limited access</div>
+                </div>
+              </div>
+            `;
+            } catch (err) {
+                console.error('Error loading user stats:', err);
+                document.getElementById('userStatsContainer').style.opacity = '0.5';
+            }
+        }
+
+        function colorFor(i) {
+            return AVATAR_COLORS[i % AVATAR_COLORS.length];
+        }
+
+        function initials(name) {
+            if (!name) return 'U';
+            return name.split(' ').filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+        }
+
+        // ── Render table ─────────────────────────────────────────────
+        function render() {
+            const tbody = document.getElementById('usersTableBody');
+            if (!filtered.length) {
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--gray-500);">No users found</td></tr>`;
+                document.getElementById('showingLabel').textContent = 'Showing 0 results';
+                renderPagination();
+                return;
+            }
+            tbody.innerHTML = filtered.map((u, i) => {
+                const col = colorFor(i);
+                const lastRaw = u.lastLogin || '—';
+                const lines = lastRaw.split('\n');
+                return `
+      <tr style="cursor:pointer" onclick="openPanel(${i})">
+        <td>
+          <div class="user-cell">
+            <div class="user-avatar-cell" style="background:${col}">${Utils.esc(initials(u.name))}</div>
+            <div>
+              <div class="user-cell-name">${Utils.esc(u.name)}</div>
+              <div class="user-cell-email">${Utils.esc(u.email)}</div>
+            </div>
+          </div>
+        </td>
+        <td style="font-size:13px;color:var(--gray-700)">${Utils.esc(u.office)}</td>
+        <td><span class="role-badge ${u.role === 'Administrator' ? 'admin' : 'staff'}">${Utils.esc(u.role)}</span></td>
+        <td>
+          <div class="status-dot-wrap">
+            <div class="${u.status === 'Active' ? 'status-dot-green' : 'status-dot-red'}"></div>
+            <span style="font-size:13px;color:var(--gray-700)">${Utils.esc(u.status)}</span>
+          </div>
+        </td>
+        <td>
+          <div style="font-size:13px;color:var(--gray-700)">${Utils.esc(lines[0])}</div>
+          ${lines[1] ? `<div style="font-size:11px;color:var(--gray-500)">${Utils.esc(lines[1])}</div>` : ''}
+        </td>
+        <td>
+          <div class="user-actions">
+            <button class="btn-view" onclick="event.stopPropagation();openPanel(${i})">
+              <span class="material-symbols-outlined">visibility</span> View
+            </button>
+            <button class="btn-three-dot" aria-label="More actions for ${Utils.esc(u.name)}" onclick="event.stopPropagation();openUserMenu(this, ${usersData.indexOf(u)})">
+              <span class="material-symbols-outlined">more_vert</span>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `;
+            }).join('');
+            document.getElementById('showingLabel').textContent = `Showing ${filtered.length} of ${usersData.length} users`;
+            renderPagination();
+        }
+
+        // Every user is listed on one page, so there is nothing to page through.
+        function renderPagination() {
+            document.getElementById('pagination').innerHTML = '';
+        }
+
+        // ── Details panel ────────────────────────────────────────────
+        function openPanel(idx) {
+            const realIdx = filtered.length ? usersData.indexOf(filtered[idx]) : idx;
+            activeUser = (realIdx >= 0 && realIdx < usersData.length) ? realIdx : idx;
+            renderPanel(activeUser);
+            document.getElementById('detailsPanel').classList.add('open');
+            document.getElementById('panelOverlay').classList.add('active');
+        }
+
+        function closePanel() {
+            document.getElementById('detailsPanel').classList.remove('open');
+            document.getElementById('panelOverlay').classList.remove('active');
+        }
+
+        function renderPanel(idx) {
+            const u = usersData[idx];
+            const col = colorFor(idx);
+            const isActive = u.status === 'Active';
+            document.getElementById('panelContent').innerHTML = `
+    <div class="panel-profile">
+      <div class="panel-avatar" style="background:${col}">
+        ${Utils.esc(initials(u.name))}
+        <div class="panel-avatar-dot" style="background:${isActive ? 'var(--status-resolved)' : '#EF4444'}"></div>
+      </div>
+      <div class="panel-name">${Utils.esc(u.name)}</div>
+      <span class="role-badge ${u.role === 'Administrator' ? 'admin' : 'staff'}">${Utils.esc(u.role)}</span>
+      <div class="panel-office">${Utils.esc(u.office)}</div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Account Information</div>
+      <div class="panel-info-row">
+        <span class="material-symbols-outlined">mail</span>
+        <span>${Utils.esc(u.email)}</span>
+      </div>
+      <div class="panel-info-row">
+        <span class="material-symbols-outlined">call</span>
+        <span>${Utils.esc(u.phone)}</span>
+      </div>
+      <div class="panel-info-row">
+        <span class="material-symbols-outlined">badge</span>
+        <span>User ID: ${Utils.esc(u.id)}</span>
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Account Status</div>
+      <span class="status-chip ${isActive ? 'active' : 'inactive'}">
+        <div class="status-chip-dot" style="background:${isActive ? 'var(--status-resolved)' : '#EF4444'}"></div>
+        ${Utils.esc(u.status)}
+      </span>
+      <div style="font-size:12px;color:var(--gray-500);margin-top:8px;">
+        ${isActive ? 'This account is active and has full access.' : 'This account is inactive and cannot log in.'}
+      </div>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Role &amp; Permissions</div>
+      <div style="font-size:13px;font-weight:600;color:var(--gray-800)">${Utils.esc(u.role)}</div>
+      <div style="font-size:12px;color:var(--gray-500);margin-top:4px;">
+        ${u.role === 'Administrator' ? 'Full access to all system features and settings.' : 'Limited access to assigned office reports only.'}
+      </div>
+      <details class="perms"><summary class="perms-link">View Permissions</summary><ul>${permissionsFor(u).map(p => `<li>${p}</li>`).join('')}</ul></details>
+    </div>
+
+    <div class="panel-section">
+      <div class="panel-section-title">Last Activity</div>
+      <div class="activity-log-row">
+        <span class="material-symbols-outlined">schedule</span>
+        <div>
+          <div style="font-size:12px;color:var(--gray-700);font-weight:500">${Utils.esc((u.lastLogin || '').replace('\n', ' '))}</div>
+          <div style="font-size:11px;color:var(--gray-500);margin-top:2px;">${Utils.esc(u.activity)}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel-actions">
+      <div class="panel-action-row">
+        <button class="btn btn-secondary" style="font-size:13px;" onclick="editUser(${idx})">
+          <span class="material-symbols-outlined">edit</span> Edit User
+        </button>
+        <button class="btn btn-secondary" style="font-size:13px;" onclick="resetUserPassword(${idx})">
+          <span class="material-symbols-outlined">lock_reset</span> Reset Password
+        </button>
+      </div>
+      <button class="btn-deactivate" onclick="toggleUserActive(${idx})">
+        <span class="material-symbols-outlined">${isActive ? 'person_off' : 'person'}</span>
+        ${isActive ? 'Deactivate User' : 'Activate User'}
+      </button>
+    </div>
+  `;
+        }
+
+        // ── Filters ──────────────────────────────────────────────────
+        const doFilter = Utils.debounce(() => {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const role = document.getElementById('roleFilter').value;
+            const off = document.getElementById('officeFilter').value;
+            const st = document.getElementById('statusFilter').value;
+            filtered = usersData.filter(u =>
+                (!q || u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q) || u.office.toLowerCase().includes(q)) &&
+                (!role || u.role === role) &&
+                (!off || u.office === off) &&
+                (!st || u.status === st)
+            );
+            render();
+        }, 250);
+
+        document.getElementById('searchInput').addEventListener('input', doFilter);
+        document.getElementById('roleFilter').addEventListener('change', doFilter);
+        document.getElementById('officeFilter').addEventListener('change', doFilter);
+        document.getElementById('statusFilter').addEventListener('change', doFilter);
+
+        // ── Add User Modal ───────────────────────────────────────────
+        function openAddUserModal() {
+            document.getElementById('addUserBackdrop').classList.add('active');
+            document.getElementById('addUserModal').classList.add('active');
+        }
+
+        function closeAddUserModal() {
+            document.getElementById('addUserBackdrop').classList.remove('active');
+            document.getElementById('addUserModal').classList.remove('active');
+        }
+
+        // Keep the office in step with the chosen role (CEO / CENRO staff).
+        document.getElementById('addRole').addEventListener('change', function() {
+            const office = { ceo: 'City Engineering Office', cenro: 'CENRO', super_admin: 'TAPIK Digos' }[this.value];
+            if (office) document.getElementById('addOffice').value = office;
+        });
+
+        function resetAddUserForm() {
+            ['addFirstName', 'addLastName', 'addEmail', 'addPassword'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('addRole').value = 'ceo';
+            document.getElementById('addOffice').value = 'City Engineering Office';
+        }
+
+        // POST /api/users (super_admin only) — fields per UserController@store.
+        async function confirmAddUser() {
+            const first = document.getElementById('addFirstName').value.trim();
+            const last = document.getElementById('addLastName').value.trim();
+            const email = document.getElementById('addEmail').value.trim();
+            const password = document.getElementById('addPassword').value;
+            const role = document.getElementById('addRole').value;
+            const office = document.getElementById('addOffice').value;
+            const name = [first, last].filter(Boolean).join(' ');
+
+            if (!name) return Utils.showToast('Please enter the user\'s name.', 'error');
+            if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return Utils.showToast('Please enter a valid email address.', 'error');
+            if (password.length < 8) return Utils.showToast('Password must be at least 8 characters.', 'error');
+
+            const btn = document.getElementById('addUserSubmitBtn');
+            if (btn) btn.disabled = true;
+            const json = await Api.action('POST', '/api/users', {
+                name, email, password, role, office, is_active: true,
+            }, {
+                loading: 'Creating user…',
+                errorTitle: 'Could Not Add User',
+            });
+            if (btn) btn.disabled = false;
+            // On failure the modal stays open with what was typed, so the
+            // admin can fix it (Api.action already showed the server message).
+            if (json && json.success) {
+                closeAddUserModal();
+                resetAddUserForm();
+                Utils.showToast(json.message || 'User created successfully.', 'success');
+                loadUsers();
+            }
+        }
+
+        // PUT /api/users/{id} {is_active}
+        async function toggleUserActive(idx) {
+            const u = usersData[idx];
+            if (!u || u.id === '—') return;
+            const activate = u.status !== 'Active';
+            if (!activate && !confirm(`Deactivate ${u.name}? They will be signed out and unable to log in.`)) return;
+            const json = await Api.action('PUT', '/api/users/' + encodeURIComponent(u.id), { is_active: activate }, {
+                loading: activate ? 'Activating user…' : 'Deactivating user…',
+                errorTitle: activate ? 'Activation Failed' : 'Deactivation Failed',
+            });
+            if (json && json.success) {
+                Utils.showToast(activate ? 'User activated.' : 'User deactivated.', 'success');
+                closePanel();
+                loadUsers();
+            }
+        }
+
+        // PUT /api/users/{id} {password} — UserController@update accepts a new
+        // password (min 8) and revokes the user's existing tokens.
+        async function resetUserPassword(idx) {
+            const u = usersData[idx];
+            if (!u || u.id === '—') return;
+            CwForm.open({
+                title: 'Reset password for ' + u.name,
+                submit: 'Reset password',
+                fields: [{ name: 'password', label: 'New password', type: 'password', required: true, maxlength: 200,
+                    autocomplete: 'new-password', help: 'The user is signed out everywhere. Share the new password with them securely.' }],
+                onSubmit: v => Api.put('/api/users/' + encodeURIComponent(u.id), v),
+                onDone: loadUsers,
+            });
+        }
+
+        // PUT /api/users/{id} — the server refuses changes that would leave no
+        // administrator, and signs the user out when their role changes.
+        function editUser(idx) {
+            const u = usersData[idx];
+            if (!u || u.id === '—') return;
+            const offices = { ceo: 'City Engineering Office', cenro: 'CENRO', super_admin: 'TAPIK Digos' };
+            CwForm.open({
+                title: 'Edit user',
+                fields: [
+                    { name: 'name', label: 'Name', value: u.name, required: true, maxlength: 120 },
+                    { name: 'email', label: 'Email', type: 'email', value: u.email, required: true, maxlength: 191 },
+                    { name: 'role', label: 'Role', type: 'select', value: u.roleKey, help: 'Changing the role signs the user out.',
+                        options: [['ceo', 'CEO staff'], ['cenro', 'CENRO staff'], ['super_admin', 'Administrator']] },
+                ],
+                onSubmit: v => Api.put('/api/users/' + encodeURIComponent(u.id),
+                    v.role === u.roleKey ? v : { ...v, office: offices[v.role] }),
+                onDone: () => { closePanel(); loadUsers(); },
+            });
+        }
+
+        // What the server actually allows (routes/api.php).
+        function permissionsFor(u) {
+            return u.roleKey === 'super_admin' ?
+                ['See every report', 'Approve, reject and assign reports', 'Update any report status', 'Manage users, offices, categories and settings', 'View analytics and system logs, export data'] :
+                ['See reports assigned to their own office', 'Move them to In Progress or Resolved', 'Set priority and upload after photos', 'View their own office analytics'];
+        }
+
+        // ── Three-dot menu ───────────────────────────────────────────
+        function openUserMenu(btn, idx) {
+            closeUserMenu();
+            const u = usersData[idx];
+            const menu = document.createElement('div');
+            menu.className = 'user-menu';
+            menu.setAttribute('role', 'menu');
+            [['View details', () => openPanelFor(idx)], ['Edit user', () => editUser(idx)], ['Reset password', () => resetUserPassword(idx)],
+                [u.status === 'Active' ? 'Deactivate user' : 'Activate user', () => toggleUserActive(idx)]].forEach(([label, run]) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.setAttribute('role', 'menuitem');
+                b.textContent = label;
+                b.addEventListener('click', e => { e.stopPropagation(); closeUserMenu(); run(); });
+                menu.appendChild(b);
+            });
+            document.body.appendChild(menu);
+            // Fixed position, so the table's scroll area cannot cut it off.
+            const r = btn.getBoundingClientRect();
+            menu.style.left = Math.max(8, r.right - menu.offsetWidth) + 'px';
+            menu.style.top = (r.bottom + menu.offsetHeight + 8 > innerHeight ? r.top - menu.offsetHeight - 4 : r.bottom + 4) + 'px';
+            menu.firstChild.focus();
+        }
+
+        function openPanelFor(idx) {
+            openPanel(Math.max(0, filtered.indexOf(usersData[idx])));
+        }
+
+        function closeUserMenu() {
+            document.querySelectorAll('.user-menu').forEach(m => m.remove());
+        }
+        document.addEventListener('click', closeUserMenu);
+        document.addEventListener('scroll', closeUserMenu, true);
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') closeUserMenu(); });
+
+        if (isAuthed) loadUsers();
+    </script>
+</body>
+
+</html>

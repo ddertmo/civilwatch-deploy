@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>if (!localStorage.getItem('cw_role')) window.location.replace('index.html');</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Resolved Report — CIVILWATCH</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/forms.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <style>
+        /* The sheet is paper: always black on white, also in dark mode. */
+        .sheet { max-width: 800px; padding: 40px 44px; background: #fff; color: #111; border: 1px solid #D1D5DB; border-radius: 4px; font-size: 12px; line-height: 1.45; color-scheme: light; }
+        .sheet h2 { margin: 0; font-size: 20px; color: #111; }
+        .sheet h3 { margin: 22px 0 6px; font-size: 13px; color: #111; border-bottom: 1px solid #111; padding-bottom: 3px; break-after: avoid; }
+        .sheet .org { font-size: 12px; color: #333; }
+        .sheet .meta { margin-top: 8px; color: #333; }
+        .sheet table { width: 100%; border-collapse: collapse; }
+        .sheet th, .sheet td { padding: 4px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid #D1D5DB; color: #111; }
+        .sheet th { font-weight: 700; background: #F3F4F6; }
+        .sheet tr { break-inside: avoid; }
+        .sheet thead { display: table-header-group; }
+        .sheet .note { margin-top: 10px; color: #333; font-size: 11px; }
+        .sheet .stale { opacity: 0.4; }
+        .sheet .photo { max-width: 100%; border: 1px solid #D1D5DB; border-radius: 4px; margin-top: 8px; }
+
+        @page { size: A4; margin: 14mm; }
+        @media print {
+            .sidebar, .navbar, .no-print, .toast-container, .notif-panel, .notif-overlay { display: none !important; }
+            html, body, .app-wrapper, .main-area, .page-content { display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important; min-height: 0 !important; animation: none !important; transform: none !important; opacity: 1 !important; }
+            .sheet { max-width: none; padding: 0; border: 0; }
+            .sheet th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+        @media (max-width: 640px) { .sheet { padding: 20px; overflow-x: auto; } }
+    </style>
+</head>
+
+<body data-page="resolved-reports">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+                <div class="no-print">
+                    <h1 class="page-title">Resolved Report</h1>
+                    <p class="page-subtitle" style="margin-bottom:16px;">Report details and resolution info. Print it or save it as PDF.</p>
+                    <button type="button" class="btn btn-primary" id="printBtn"><span class="material-symbols-outlined">print</span> Print / Save as PDF</button>
+                </div>
+                <div class="sheet" id="sheet">Loading…</div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        const $ = id => document.getElementById(id);
+        const esc = v => Utils.esc(v);
+        let request = 0;
+
+        function fmtDate(str) {
+            if (!str) return '—';
+            const d = new Date(str);
+            if (isNaN(d)) return String(str);
+            const s = Utils.shortDate(d) + (Utils.shortTime(d) ? ' · ' + Utils.shortTime(d) : '');
+            return s;
+        }
+
+        // Resolution note: last activity entry marked Resolved.
+        function resolvedNote(r) {
+            const acts = r.activityLog || [];
+            const resolved = acts.filter(a => a && String(a.status) === 'Resolved').pop();
+            return (resolved && resolved.description) ? resolved.description : '—';
+        }
+
+        function table(head, rows, cls = '') {
+            return `<table class="${cls}"><thead><tr>${head.map(h => `<th scope="col" class="${h[1] || ''}">${h[0]}</th>`).join('')}</tr></thead><tbody>` +
+                (rows.map(r => `<tr>${r.map((c, i) => `<td class="${head[i][1] || ''}">${c}</td>`).join('')}</tr>`).join('') ||
+                    `<tr><td colspan="${head.length}">None</td></tr>`) + '</tbody></table>';
+        }
+
+        function render(r) {
+            const ref = r.referenceNumber || r.reference_number || String(r.id);
+            const concern = r.concern || r.issue || '—';
+            const cat = r.category || '—';
+            const status = r.status || '—';
+            const severity = r.severity || '—';
+            const priority = r.priority || 'Medium';
+            const office = r.assignedOffice
+                ? (typeof r.assignedOffice === 'object' ? r.assignedOffice.name : r.assignedOffice)
+                : '—';
+            const submittedBy = (r.citizen && (r.citizen.fullName || r.citizen.full_name)) || '—';
+            const submittedAt = r.submittedAt || r.created_at;
+            const resolvedAt = r.resolvedAt || r.resolved_at;
+            const resolvedBy = r.resolvedBy || r.resolved_by || '—';
+            const note = resolvedNote(r);
+            const photo = r.imageUrl || r.photo_url || null;
+            const location = [r.barangay, r.street, r.purok, r.landmark, r.city]
+                .map(v => String(v || '').trim())
+                .filter(v => v && v !== '—')
+                .join(', ') || '—';
+
+            $('sheet').innerHTML = `
+                <div class="org">Digos City, Davao del Sur${office && office !== '—' ? ' · ' + esc(office) : ''}</div>
+                <h2>${esc(App.systemName())} Incident Report</h2>
+                <div class="meta">Reference <strong>${esc(ref)}</strong> · Status <strong>${esc(status)}</strong>${resolvedAt ? ' · Resolved ' + esc(fmtDate(resolvedAt)) : ''}</div>
+                <h3>Report</h3>
+                ${table([['Field', ''], ['Value', '']],
+                    [
+                        ['Reference', esc(ref)],
+                        ['Category', esc(cat)],
+                        ['Concern', esc(concern)],
+                        ['Description', esc(r.description || '—')],
+                        ['Submitted by', esc(submittedBy)],
+                        ['Location', esc(location)],
+                        ['Barangay', esc(r.barangay || '—')],
+                        ['Street', esc(r.street || '—')],
+                        ['Purok', esc(r.purok || '—')],
+                        ['Landmark', esc(r.landmark || '—')],
+                        ['City', esc(r.city || '—')],
+                        ['Severity', esc(severity)],
+                        ['Priority', esc(priority)],
+                        ['Assigned office', esc(office)],
+                    ])}
+                ${photo ? `<h3>Photo</h3><img class="photo" src="${esc(Utils.safeUrl(photo))}" alt="${esc(concern)}" />` : ''}
+                <h3>Dates</h3>
+                ${table([['Field', ''], ['Value', '']],
+                    [
+                        ['Date reported', esc(fmtDate(submittedAt))],
+                        ['Date resolved', esc(fmtDate(resolvedAt))],
+                    ])}
+                <h3>Resolution</h3>
+                ${table([['Field', ''], ['Value', '']],
+                    [
+                        ['Status', esc(status)],
+                        ['Resolved by', esc(resolvedBy)],
+                        ['How it was resolved', esc(note)],
+                    ])}
+                <h3>Activity</h3>
+                ${table([['Date', ''], ['Title', ''], ['Description', '']],
+                    (r.activityLog || []).map(a => [
+                        esc(fmtDate(a.timestamp || a.created_at)),
+                        esc(a.title || a.status || '—'),
+                        esc(a.description || '—'),
+                    ]))}
+            `;
+        }
+
+        async function load() {
+            const mine = ++request;
+            const id = Utils.getParam('id');
+            if (!id) {
+                $('sheet').innerHTML = '<div class="org">Missing report id.</div>';
+                return;
+            }
+            $('sheet').classList.add('stale');
+            $('printBtn').disabled = true;
+            try {
+                const json = await Api.get('/api/admin/citizen-reports/' + encodeURIComponent(id));
+                if (mine !== request) return;
+                if (!json || !json.success) throw new Error((json && json.message) || 'Server error');
+                render(json.data);
+                $('sheet').classList.remove('stale');
+                $('printBtn').disabled = false;
+            } catch (e) {
+                if (mine !== request) return;
+                $('sheet').classList.remove('stale');
+                $('sheet').textContent = 'The report could not be loaded: ' + (e.message || 'server error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!requireAuth()) return;
+            $('printBtn').addEventListener('click', () => window.print());
+            load();
+        });
+    </script>
+</body>
+
+</html>

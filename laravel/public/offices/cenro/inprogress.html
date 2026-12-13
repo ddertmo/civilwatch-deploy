@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<script>
+    (function() {
+        var role = localStorage.getItem('cw_role');
+        if (!role) {
+            window.location.replace('../../index.html');
+        } else if (role !== 'cenro') {
+            window.location.replace(role === 'super_admin' ? '../../dashboard.html' : '../ceo/dashboard.html');
+        }
+    })();
+</script>
+
+<head>
+    <!-- cw-theme-early: apply the saved theme (and the signed-in role, for role-specific dark colours) before first paint. Same keys as App.loadTheme / App.getRole in js/app.js. -->
+    <script>try{var d=document.documentElement;if(localStorage.getItem('theme')==='dark')d.setAttribute('data-theme','dark');var r=localStorage.getItem('cw_role');if(r)d.setAttribute('data-role',r);}catch(e){}</script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Active Reports — CENRO</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+    <link rel="stylesheet" href="/css/variables.css" />
+    <link rel="stylesheet" href="/css/global.css" />
+    <link rel="stylesheet" href="/css/layout.css" />
+    <link rel="stylesheet" href="/css/sidebar.css" />
+    <link rel="stylesheet" href="/css/navbar.css" />
+    <link rel="stylesheet" href="/css/cards.css" />
+    <link rel="stylesheet" href="/css/buttons.css" />
+    <link rel="stylesheet" href="/css/tables.css" />
+    <link rel="stylesheet" href="/css/badges.css" />
+    <link rel="stylesheet" href="/css/forms.css" />
+    <link rel="stylesheet" href="/css/responsive.css" />
+    <style>
+        :root {
+            --office-color: var(--acc-green-strong);
+            --office-light: #ECFDF5;
+        }
+
+        .active-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .active-stat-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 18px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .active-stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .active-stat-icon .material-symbols-outlined {
+            font-size: 24px;
+        }
+
+        .active-stat-icon.inprogress {
+            background: #EFF6FF;
+            color: #1A56DB;
+        }
+
+        .active-stat-icon.resolution {
+            background: #FFFBEB;
+            color: var(--acc-amber);
+        }
+
+        .active-stat-icon.overdue {
+            background: #FEF2F2;
+            color: #B91C1C;
+        }
+
+        [data-theme="dark"] .active-stat-icon.overdue {
+            background: rgba(239, 68, 68, 0.15);
+            color: #FCA5A5;
+        }
+
+        .active-stat-icon.assigned {
+            background: var(--office-light);
+            color: var(--office-color);
+        }
+
+        .active-stat-val {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-900);
+            line-height: 1;
+        }
+
+        .active-stat-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-600);
+            margin-top: 3px;
+        }
+
+        .active-stat-link {
+            font-size: 11px;
+            color: var(--office-color);
+            font-weight: 600;
+            margin-top: 4px;
+            cursor: pointer;
+            text-decoration: none;
+            display: block;
+        }
+
+        .active-layout {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            align-items: start;
+        }
+
+        .active-toolbar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .active-toolbar .search-input-wrap {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .report-list-item {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 16px;
+            border-bottom: 1px solid var(--gray-100);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .report-list-item:last-child {
+            border-bottom: none;
+        }
+
+        .report-list-item:hover {
+            background: var(--gray-50);
+        }
+
+        .report-list-thumb {
+            width: 80px;
+            height: 64px;
+            border-radius: var(--radius-sm);
+            object-fit: cover;
+            flex-shrink: 0;
+            background: var(--gray-100);
+        }
+
+        .report-list-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .report-list-title {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin-bottom: 3px;
+        }
+
+        .report-list-meta {
+            font-size: 12px;
+            color: var(--gray-500);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .report-list-meta .material-symbols-outlined {
+            font-size: 14px;
+            color: var(--gray-500);
+        }
+
+        .report-list-meta .ref-link {
+            color: var(--office-color);
+            font-weight: 600;
+            font-size: 12px;
+        }
+
+        .report-list-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 10px;
+            flex-shrink: 0;
+            min-width: 140px;
+        }
+
+        .report-list-started {
+            font-size: 11px;
+            color: var(--gray-500);
+        }
+
+        .report-list-started strong {
+            display: block;
+            font-size: 12px;
+            color: var(--gray-700);
+        }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 12px;
+            border-radius: var(--radius-full);
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pill.inprogress {
+            background: #EFF6FF;
+            color: #1A56DB;
+        }
+
+        .status-pill.resolution {
+            background: #FFFBEB;
+            color: var(--acc-amber);
+        }
+
+        .status-pill.assigned {
+            background: var(--office-light);
+            color: var(--office-color);
+        }
+
+        /* Condition tag chips */
+        .cond-tag { display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:var(--radius-full);font-size:10px;font-weight:600; }
+        .cond-tag.natural { background:#FEF9C3;color:#92400E; }
+        .cond-tag.mayor   { background:#EDE9FE;color:#5B21B6; }
+        .cond-tag.notset  { background:var(--gray-100);color:var(--gray-500);border:1px solid var(--gray-200); }
+        .cond-tag .material-symbols-outlined { font-size:12px; }
+
+        .btn-continue {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 16px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--office-color);
+            background: none;
+            color: var(--office-color);
+            font-size: 13px;
+            font-weight: 600;
+            font-family: var(--font-family);
+            cursor: pointer;
+            transition: var(--transition);
+            white-space: nowrap;
+        }
+
+        .btn-continue:hover {
+            background: var(--office-light);
+        }
+
+        .btn-continue .material-symbols-outlined {
+            font-size: 15px;
+        }
+
+        .info-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .info-panel-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            padding: 18px 20px;
+        }
+
+        .info-panel-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .info-panel-title .material-symbols-outlined {
+            font-size: 18px;
+            color: var(--office-color);
+        }
+
+        .info-panel-desc {
+            font-size: 12px;
+            color: var(--gray-500);
+            line-height: 1.65;
+            margin-bottom: 14px;
+        }
+
+        .info-panel-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .legend-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            margin-top: 3px;
+        }
+
+        .legend-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-bottom: 2px;
+        }
+
+        .legend-sub {
+            font-size: 11px;
+            color: var(--gray-500);
+        }
+
+        .tips-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .tip-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            font-size: 12px;
+            color: var(--gray-600);
+            line-height: 1.55;
+        }
+
+        .tip-row .material-symbols-outlined {
+            font-size: 15px;
+            color: var(--acc-green);
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        .office-footer {
+            text-align: center;
+            font-size: 12px;
+            color: var(--gray-500);
+            padding: 24px 0 8px;
+        }
+
+        [data-theme="dark"] .active-stat-card {
+            background: #1E2330;
+            border-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .report-list-item:hover {
+            background: var(--gray-100);
+        }
+
+        [data-theme="dark"] .info-panel-card {
+            background: #1E2330;
+            border-color: var(--gray-200);
+        }
+
+        [data-theme="dark"] .report-list-title {
+            color: var(--gray-900);
+        }
+        @media (max-width: 720px) {
+            .active-layout { grid-template-columns: minmax(0, 1fr); }
+            .report-list-item { flex-wrap: wrap; }
+            .report-list-item .report-list-body { flex: 1 1 100%; order: 1; }
+            .report-list-item .report-list-right { order: 2; }
+        }
+    </style>
+</head>
+
+<body data-page="inprogress">
+    <div class="app-wrapper">
+        <aside class="sidebar" id="sidebar"></aside>
+        <div class="main-area" id="mainArea">
+            <nav class="navbar" id="navbar"></nav>
+            <main class="page-content">
+
+                <div class="page-header">
+                    <div>
+                        <h1 class="page-title">Active Reports</h1>
+                        <p class="page-subtitle">Environmental reports currently being worked on by CENRO.</p>
+                    </div>
+                </div>
+
+                <div class="active-stats">
+                    <div class="active-stat-card">
+                        <div class="active-stat-icon inprogress"><span class="material-symbols-outlined">autorenew</span></div>
+                        <div>
+                            <div class="active-stat-val" id="countInProgress">0</div>
+                            <div class="active-stat-label">In Progress</div>
+                            <a class="active-stat-link" onclick="filterBy('In Progress')">View all</a>
+                        </div>
+                    </div>
+                    <div class="active-stat-card">
+                        <div class="active-stat-icon overdue"><span class="material-symbols-outlined">alarm</span></div>
+                        <div>
+                            <div class="active-stat-val" id="countOverdue">0</div>
+                            <div class="active-stat-label">Overdue</div>
+                            <a class="active-stat-link" onclick="filterBy('overdue')">View all</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="active-layout">
+                    <div>
+                        <div class="active-toolbar">
+                            <div class="search-input-wrap">
+                                <span class="material-symbols-outlined">search</span>
+                                <input type="text" class="search-input" id="searchInput" placeholder="Search active reports..." aria-label="Search active reports"/>
+                            </div>
+                            <select class="filter-select" id="categoryFilter" aria-label="Filter by concern">
+                                <option value="">All Category</option>
+                                <option value="Illegal Dumping">Illegal Dumping</option>
+                                <option value="Garbage Collection">Garbage Collection</option>
+                            </select>
+                            <select class="filter-select" id="barangayFilter" aria-label="Filter by barangay">
+                                <option value="">All Barangays</option>
+                                <option>Aplaya</option>
+                                <option>Balabag</option>
+                                <option>Binaton</option>
+                                <option>Cogon</option>
+                                <option>Colorado</option>
+                                <option>Dawis</option>
+                                <option>Dulangan</option>
+                                <option>Goma</option>
+                                <option>Igpit</option>
+                                <option>Kapatagan</option>
+                                <option>Kiagot</option>
+                                <option>Lungag</option>
+                                <option>Mahayahay</option>
+                                <option>Matti</option>
+                                <option>Ruparan</option>
+                                <option>San Agustin</option>
+                                <option>San Jose</option>
+                                <option>San Miguel</option>
+                                <option>San Roque</option>
+                                <option>Sinawilan</option>
+                                <option>Soong</option>
+                                <option>Tiguman</option>
+                                <option>Tres de Mayo</option>
+                                <option>Zone 1 (Pob.)</option>
+                                <option>Zone 2 (Pob.)</option>
+                                <option>Zone 3 (Pob.)</option>
+                            </select>
+                            <select class="filter-select" id="sortFilter" aria-label="Sort order">
+                                <option value="newest">Newest First</option>
+                                <option value="oldest">Oldest First</option>
+                            </select>
+                            <select class="filter-select" id="tagFilter" aria-label="Filter by condition tag">
+                                <option value="">All Tags</option>
+                                <option value="Natural Disaster">Natural Disaster</option>
+                                <option value="Mayor's Approval / Permit Priority">Mayor's Approval</option>
+                            </select>
+                        </div>
+
+                        <div class="card" style="padding:0;overflow:hidden;">
+                            <div id="reportList"></div>
+                        </div>
+                    </div>
+
+                    <div class="info-panel">
+                        <div class="info-panel-card">
+                            <div class="info-panel-title">
+                                <span class="material-symbols-outlined">info</span>
+                                About Active Reports
+                            </div>
+                            <p class="info-panel-desc">These are environmental reports currently being processed by CENRO.</p>
+                            <div class="info-panel-legend">
+                                <div class="legend-row">
+                                    <div class="legend-dot" style="background:#1A56DB;"></div>
+                                    <div>
+                                        <div class="legend-label">In Progress</div>
+                                        <div class="legend-sub">Work has started on this report.</div>
+                                    </div>
+                                </div>
+                                <div class="legend-row">
+                                    <div class="legend-dot" style="background:#10B981;"></div>
+                                    <div>
+                                        <div class="legend-label">Assigned</div>
+                                        <div class="legend-sub">Report is assigned and awaiting action.</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="info-panel-card">
+                            <div class="info-panel-title">
+                                <span class="material-symbols-outlined">lightbulb</span>
+                                Quick Tips
+                            </div>
+                            <div class="tips-list">
+                                <div class="tip-row"><span class="material-symbols-outlined">check_circle</span>Click "Continue" to update the progress of a report.</div>
+                                <div class="tip-row"><span class="material-symbols-outlined">check_circle</span>Add remarks and photos to keep the residents informed.</div>
+                                <div class="tip-row"><span class="material-symbols-outlined">check_circle</span>Mark as resolved once the issue has been fully addressed.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="office-footer">© 2026 CIVILWATCH Digos City. All rights reserved.</div>
+            </main>
+        </div>
+    </div>
+
+    <script src="/js/utils.js"></script>
+    <script src="/js/app.js"></script>
+    <script>
+        const statusPillMap = {
+            'In Progress': '<span class="status-pill inprogress">In Progress</span>',
+        };
+
+        function condTagsHtml(r) {
+            var tags = Array.isArray(r.conditionTags) ? r.conditionTags : [];
+            if (!tags.length) {
+                return '<div style="margin-top:5px;"><span class="cond-tag notset"><span class="material-symbols-outlined">radio_button_unchecked</span>No tags set</span></div>';
+            }
+            return '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;">' +
+                tags.map(function(t) {
+                    if (t === 'Natural Disaster')
+                        return `<span class="cond-tag natural"><span class="material-symbols-outlined">thunderstorm</span>${Utils.esc(t)}</span>`;
+                    return `<span class="cond-tag mayor"><span class="material-symbols-outlined">approval_delegation</span>${Utils.esc(t)}</span>`;
+                }).join('') + '</div>';
+        }
+
+        function fullLoc(r) {
+            if (r.fullAddress) return r.fullAddress;
+            var parts = [r.street, r.purok, r.barangay, r.city || 'Digos City'].filter(Boolean);
+            return parts.length ? parts.join(', ') : '—';
+        }
+
+        let activeData = [];
+        let filtered = [];
+        let loading = true;
+        let loadError = null; // set when the API could not be reached
+
+        // Update stat counts from the full active set (not the filtered view).
+        function updateCounts() {
+            document.getElementById('countInProgress').textContent = activeData.filter(r => r.status === 'In Progress').length;
+            document.getElementById('countOverdue').textContent = activeData.filter(r => r.overdueDays > 0).length;
+        }
+
+        function render() {
+            updateCounts();
+            const list = document.getElementById('reportList');
+            if (loading) {
+                list.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--gray-500);">Loading active reports…</div>`;
+                return;
+            }
+            if (loadError) {
+                list.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--gray-500);"><span class="material-symbols-outlined" style="font-size:36px;display:block;margin-bottom:8px">wifi_off</span>Could not load reports. ${Utils.esc(loadError)}</div>`;
+                return;
+            }
+            if (!filtered.length) {
+                list.innerHTML = `<div style="text-align:center;padding:60px 20px;color:var(--gray-500);">No active reports found.</div>`;
+                return;
+            }
+            list.innerHTML = filtered.map(r => `
+    <div class="report-list-item" onclick="location.href=${Utils.jsArg('report-details.html?ref=' + encodeURIComponent(r.ref))}">
+      <img class="report-list-thumb"
+           src="${Utils.photoSrc(r.imageUrl)}"
+           onerror="this.style.background='var(--gray-200)';this.removeAttribute('src')"
+           alt="${Utils.esc(r.issue)}" />
+      <div class="report-list-body">
+        <div class="report-list-title">${Utils.esc(r.issue)}</div>
+        <div class="report-list-meta">
+          <span class="material-symbols-outlined">location_on</span>
+          ${Utils.esc(fullLoc(r))}
+          &nbsp;&bull;&nbsp;
+          <span class="ref-link">${Utils.esc(r.ref)}</span>
+          &nbsp;&bull;&nbsp;
+          ${Utils.esc(r.date)} &bull; ${Utils.esc(r.time)}
+        </div>
+        <div class="report-list-meta" style="margin-top:4px;">
+          <span class="material-symbols-outlined">person</span>
+          Assigned by ${Utils.esc(r.assignedBy)}
+        </div>
+        ${condTagsHtml(r)}
+      </div>
+      <div class="report-list-right">
+        ${statusPillMap[r.status] || ''}
+        ${Utils.overdueBadge(r.overdueDays) || `<span style="font-size:11px;color:var(--gray-500)">${Utils.esc(Utils.dueText(r))}</span>`}
+        <div class="report-list-started">
+          Started<strong>${Utils.esc(r.dateAssigned || r.date)}</strong>
+        </div>
+        <button class="btn-continue" onclick="event.stopPropagation();location.href=${Utils.jsArg('report-details.html?ref=' + encodeURIComponent(r.ref))}">
+          Continue <span class="material-symbols-outlined">arrow_forward</span>
+        </button>
+      </div>
+    </div>
+  `).join('');
+        }
+
+        // The card picked with "View all" ('', 'In Progress', 'Assigned' or
+        // 'overdue'). It stays on while search, concern, barangay and sort
+        // narrow the list (it used to be dropped by the next filter change).
+        let cardFilter = '';
+
+        // "Zone 1" and "Zone 1 (Pob.)" are the same barangay.
+        function sameBarangay(a, b) {
+            const n = s => String(s || '').replace(/\s*\(.*?\)/g, '').trim().toLowerCase();
+            return n(a) === n(b);
+        }
+
+        function filterBy(status) {
+            cardFilter = status;
+            document.getElementById('searchInput').value = '';
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('barangayFilter').value = '';
+            document.getElementById('tagFilter').value = '';
+            applyFilters();
+        }
+
+        function applyFilters() {
+            const q = document.getElementById('searchInput').value.toLowerCase();
+            const cat = document.getElementById('categoryFilter').value;
+            const bar = document.getElementById('barangayFilter').value;
+            const srt = document.getElementById('sortFilter').value;
+            const tag = document.getElementById('tagFilter').value;
+            filtered = activeData.filter(r =>
+                (!cardFilter || (cardFilter === 'overdue' ? r.overdueDays > 0 : r.status === cardFilter)) &&
+                (!q || (r.issue || '').toLowerCase().includes(q) || (r.ref || '').toLowerCase().includes(q) || (r.barangay || '').toLowerCase().includes(q)) &&
+                (!cat || r.issue === cat) &&
+                (!bar || sameBarangay(r.barangay, bar)) &&
+                (!tag || (Array.isArray(r.conditionTags) && r.conditionTags.indexOf(tag) !== -1))
+            );
+            if (srt === 'oldest') filtered = [...filtered].reverse();
+            render();
+        }
+
+        const doFilter = Utils.debounce(applyFilters, 250);
+
+        document.getElementById('searchInput').addEventListener('input', doFilter);
+        document.getElementById('categoryFilter').addEventListener('change', doFilter);
+        document.getElementById('barangayFilter').addEventListener('change', doFilter);
+        document.getElementById('sortFilter').addEventListener('change', doFilter);
+        document.getElementById('tagFilter').addEventListener('change', doFilter);
+
+        render();
+
+        // Load the office's real reports — no sample fallback.
+        // The "Active Reports" page shows only In Progress reports.
+        (async function load() {
+            const res = await Utils.fetchOfficeReports();
+            loadError = res.live ? null : (res.error || 'Server unavailable.');
+            if (!res.live) Utils.showToast('Could not load reports: ' + loadError, 'error');
+            activeData = res.reports.filter(r => r.status === 'In Progress');
+            filtered = [...activeData];
+            loading = false;
+            doFilter();
+        })();
+    </script>
+</body>
+
+</html>
