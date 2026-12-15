@@ -26,6 +26,22 @@ This folder is a **clean, deploy-ready copy** built from `C:\Users\Administrator
 7. Merge env, install composer deps, `storage:link`, clear/cache config, fix perms.
 8. Smoke test.
 
+## Flutter app (this repo is the combined real repo)
+
+- `flutter/` — the CIVILWATCH citizen Flutter app (copied from
+  `APP-WITH-WEB/prc/civ-main`). It is **source only in this repo**: do not
+  upload `flutter/` to the Alwaysdata server.
+- API base URL: `https://civil.alwaysdata.net/api`
+  (`flutter/lib/core/config/api_config.dart`).
+- APK builds: `.github/workflows/build-apk.yml` (Flutter 3.44.6 pinned,
+  JDK 17, working-directory `flutter/`) publishes the rolling
+  `apk-latest` release with `CivilWatch.apk`, its `.sha256`, and
+  `version.json` (real versionCode, size, ABI) on every push to `main`
+  that touches `flutter/`.
+- `laravel/` remains the backend deploy package above — **do not redeploy
+  an older local Laravel over the hosted server**; the hosted backend is
+  newer than snapshots in git history.
+
 ## Hard warnings
 - **Backup first.** No automatic rollback exists for SQL.
 - **Never import** `laravel/civilwatch_FINAL.sql` (outdated; would destroy data).
